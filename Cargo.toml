@@ -1,0 +1,59 @@
+[package]
+name = "minify-service"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+autotests = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "original-uri"] }
+blake3 = "1"
+flate2 = "1"
+form_urlencoded = "1"
+http-body-util = "0.1"
+httpdate = "1"
+hyper = { version = "1", features = ["http1", "client"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+lightningcss = { version = "=1.0.0-alpha.68", default-features = false }
+moka = { version = "0.12", features = ["sync"] }
+oxc_allocator = "=0.95.0"
+oxc_codegen = "=0.95.0"
+oxc_parser = "=0.95.0"
+oxc_span = "=0.95.0"
+percent-encoding = "2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[profile.release]
+strip = true
+
+[profile.dev]
+debug = 0
+
+[[test]]
+name = "protocol"
+path = "__tests__/protocol.rs"
+
+[[test]]
+name = "transform"
+path = "__tests__/transform.rs"
+
+[[test]]
+name = "resolver"
+path = "__tests__/resolver.rs"
+
+[[test]]
+name = "cache"
+path = "__tests__/cache.rs"
+
+[[test]]
+name = "disk"
+path = "__tests__/disk.rs"
+
+[[test]]
+name = "compat"
+path = "__tests__/compat.rs"

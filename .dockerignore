@@ -1,0 +1,9 @@
+.git
+target
+vendor
+__tests__
+docs
+static/[0-9]*
+minify.local.json
+.env
+*.log

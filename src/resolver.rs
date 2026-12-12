@@ -1,0 +1,317 @@
+use crate::{Config, Kind, NO_MIN_PATTERN};
+use axum::http::Uri;
+use regex::Regex;
+use std::collections::HashSet;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::UNIX_EPOCH;
+
+#[derive(Clone, Debug)]
+pub struct Source {
+    pub path: PathBuf,
+    pub logical: String,
+    pub skip: bool,
+    pub mtime: u64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Selection {
+    pub sources: Vec<Source>,
+    pub kind: Kind,
+    pub missing: bool,
+    pub mtime: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ResolveError {
+    Redirect,
+    Empty,
+    BadRequest,
+    Compat,
+}
+
+/// 提取 PHP 入口查询参数。旧路径形式的参数覆盖请求查询串。
+pub fn query(uri: &Uri) -> Option<String> {
+    match uri.path() {
+        "/min" | "/min/" | "/min/index.php" => Some(uri.query().unwrap_or_default().to_owned()),
+        path => path.strip_prefix("/min/").and_then(|tail| {
+            ["b=", "f=", "g="]
+                .iter()
+                .any(|name| tail.starts_with(name))
+                .then(|| tail.to_owned())
+        }),
+    }
+}
+
+#[derive(Default)]
+struct Params {
+    files: Option<String>,
+    base: Option<String>,
+    groups: Option<String>,
+}
+
+impl Params {
+    fn parse(query: &str) -> Self {
+        let mut params = Self::default();
+        for (key, value) in form_urlencoded::parse(query.as_bytes()).take(1000) {
+            let key = key.trim_start_matches(' ');
+            let (name, array) = match key.split_once('[') {
+                Some((name, tail)) if tail.contains(']') => (name, true),
+                _ => (key, false),
+            };
+            let slot = match name {
+                "f" => &mut params.files,
+                "b" => &mut params.base,
+                "g" => &mut params.groups,
+                _ => continue,
+            };
+            *slot = Some(if array {
+                "Array".to_owned()
+            } else {
+                value.replace('\0', "")
+            });
+        }
+        params
+    }
+
+    fn files(&self) -> Result<Option<(&str, Vec<&str>)>, ResolveError> {
+        let Some(files) = self.files.as_deref() else {
+            return Ok(None);
+        };
+        if files.contains("//") || files.contains('\\') {
+            return Err(ResolveError::BadRequest);
+        }
+        let files = unique_list(files)?;
+        let extension = files[0]
+            .rsplit_once('.')
+            .map(|(_, extension)| extension)
+            .filter(|extension| matches!(*extension, "css" | "less" | "scss" | "js"))
+            .ok_or(ResolveError::BadRequest)?;
+        if files.iter().any(|file| {
+            !matches!(file.rsplit_once('.'), Some((stem, ext)) if !stem.is_empty() && ext == extension)
+        }) {
+            return Err(ResolveError::BadRequest);
+        }
+        let base = self.base.as_deref().unwrap_or_default();
+        if self.base.is_some()
+            && (base.contains("..") || base == "." || base.split('/').any(str::is_empty))
+        {
+            return Err(ResolveError::BadRequest);
+        }
+        Ok(Some((base, files)))
+    }
+}
+
+fn unique_list(value: &str) -> Result<Vec<&str>, ResolveError> {
+    let mut seen = HashSet::new();
+    let values: Vec<_> = value.split(',').collect();
+    if values.iter().all(|item| seen.insert(item)) {
+        Ok(values)
+    } else {
+        Err(ResolveError::BadRequest)
+    }
+}
+
+struct Roots {
+    document: PathBuf,
+    allowed: Vec<PathBuf>,
+    aliases: Vec<(String, PathBuf)>,
+}
+
+impl Roots {
+    fn new(cfg: &Config) -> Result<Self, ResolveError> {
+        let document = fs::canonicalize(&cfg.doc_root).map_err(|_| ResolveError::BadRequest)?;
+        let aliases: Vec<_> = cfg
+            .symlinks
+            .iter()
+            .filter_map(|(key, target)| {
+                let alias = key.strip_prefix("//")?.trim_end_matches('/');
+                let prefix = if alias.is_empty() {
+                    "/".to_owned()
+                } else {
+                    format!("/{alias}/")
+                };
+                Some((prefix, target.clone()))
+            })
+            .collect();
+        let allowed = if cfg.allow_dirs.is_empty() && aliases.is_empty() {
+            vec![document.clone()]
+        } else {
+            cfg.allow_dirs
+                .iter()
+                .map(|path| {
+                    let value = path.to_string_lossy();
+                    match value.strip_prefix("//") {
+                        Some(relative) => document.join(relative.trim_start_matches('/')),
+                        None => path.clone(),
+                    }
+                })
+                .chain(aliases.iter().map(|(_, target)| target.clone()))
+                .filter_map(|path| fs::canonicalize(path).ok())
+                .collect()
+        };
+        Ok(Self {
+            document,
+            allowed,
+            aliases,
+        })
+    }
+
+    fn web_file(&self, logical: &str) -> PathBuf {
+        for (alias, target) in &self.aliases {
+            if let Some(relative) = logical.strip_prefix(alias) {
+                return target.join(relative.trim_start_matches('/'));
+            }
+        }
+        self.document.join(logical.trim_start_matches('/'))
+    }
+
+    fn group_file(&self, file: &str) -> (PathBuf, String) {
+        if let Some(relative) = file.strip_prefix("//") {
+            let relative = relative.trim_start_matches('/');
+            return (self.document.join(relative), format!("/{relative}"));
+        }
+        let path = PathBuf::from(file);
+        let logical = match path.strip_prefix(&self.document) {
+            Ok(relative) => format!("/{}", relative.display()),
+            Err(_) => file.to_owned(),
+        };
+        (path, logical)
+    }
+
+    fn checked_source(
+        &self,
+        path: PathBuf,
+        logical: String,
+        pattern: Option<&Regex>,
+        offset: i64,
+    ) -> Option<(Source, Kind, bool)> {
+        if hidden_basename(&path) {
+            return None;
+        }
+        let path = fs::canonicalize(path).ok()?;
+        if hidden_basename(&path) || !self.allowed.iter().any(|dir| path.starts_with(dir)) {
+            return None;
+        }
+        let (kind, preprocess) = match path.extension()?.to_str()? {
+            "js" => (Kind::Js, false),
+            "css" => (Kind::Css, false),
+            "less" | "scss" => (Kind::Css, true),
+            _ => return None,
+        };
+        let meta = fs::metadata(&path).ok()?;
+        if !meta.is_file() || File::open(&path).is_err() {
+            return None;
+        }
+        let mtime = meta
+            .modified()
+            .ok()?
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |duration| duration.as_secs())
+            .saturating_add_signed(offset.saturating_mul(3600));
+        let basename = path.file_name()?.to_str()?;
+        let skip = pattern.is_some_and(|pattern| pattern.is_match(basename));
+        Some((
+            Source {
+                path,
+                logical,
+                skip,
+                mtime,
+            },
+            kind,
+            preprocess,
+        ))
+    }
+}
+
+fn hidden_basename(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with('.'))
+}
+
+fn select(cfg: &Config, params: Params, static_request: bool) -> Result<Selection, ResolveError> {
+    let roots = Roots::new(cfg)?;
+    let mut candidates = Vec::new();
+    if let Some(groups) = &params.groups {
+        for group in unique_list(groups)? {
+            let files = cfg.groups.get(group).ok_or(ResolveError::BadRequest)?;
+            candidates.extend(files.iter().map(|file| roots.group_file(file)));
+        }
+    }
+    if !cfg.groups_only {
+        if let Some((base, files)) = params.files()? {
+            for file in files {
+                let logical = if base.is_empty() {
+                    format!("/{file}")
+                } else {
+                    format!("/{base}/{file}")
+                };
+                candidates.push((roots.web_file(&logical), logical));
+            }
+        }
+    }
+
+    static DEFAULT_PATTERN: OnceLock<Regex> = OnceLock::new();
+    let custom_pattern;
+    let pattern = match cfg.no_min_pattern.as_deref() {
+        None => None,
+        Some(NO_MIN_PATTERN) => Some(
+            DEFAULT_PATTERN.get_or_init(|| Regex::new(NO_MIN_PATTERN).expect("默认正则表达式有效")),
+        ),
+        Some(raw) => {
+            custom_pattern = Regex::new(raw).map_err(|_| ResolveError::BadRequest)?;
+            Some(&custom_pattern)
+        }
+    };
+    let mut sources = Vec::with_capacity(candidates.len());
+    let mut missing = false;
+    let mut kind = None;
+    let mut compat = false;
+    let mut mtime = 0;
+    for (path, logical) in candidates {
+        let Some((source, current, preprocess)) =
+            roots.checked_source(path, logical, pattern, cfg.uploader_hours_behind)
+        else {
+            if missing {
+                return Err(ResolveError::BadRequest);
+            }
+            missing = true;
+            continue;
+        };
+        if kind.is_some_and(|previous| previous != current) {
+            if !static_request {
+                return Err(ResolveError::BadRequest);
+            }
+            compat = true;
+        }
+        kind.get_or_insert(current);
+        compat |= preprocess;
+        mtime = mtime.max(source.mtime);
+        sources.push(source);
+    }
+    let kind = kind.ok_or(ResolveError::BadRequest)?;
+    if compat && (!static_request || !missing) {
+        return Err(ResolveError::Compat);
+    }
+    Ok(Selection {
+        sources,
+        kind,
+        missing,
+        mtime,
+    })
+}
+
+pub fn resolve(cfg: &Config, query: &str) -> Result<Selection, ResolveError> {
+    let params = Params::parse(query);
+    match (params.files.as_deref(), params.groups.as_deref()) {
+        (None, None) => Err(ResolveError::Redirect),
+        (Some("" | "0"), None) => Err(ResolveError::Empty),
+        _ => select(cfg, params, false),
+    }
+}
+
+pub(crate) fn resolve_static(cfg: &Config, query: &str) -> Result<Selection, ResolveError> {
+    select(cfg, Params::parse(query), true)
+}

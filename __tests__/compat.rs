@@ -1,0 +1,109 @@
+use std::io::{Read, Write};
+
+use axum::{
+    body::{to_bytes, Body},
+    extract::Request,
+    http::{header, HeaderValue, StatusCode, Uri},
+    response::{IntoResponse, Response},
+    Router,
+};
+use flate2::{read::GzDecoder, write::GzEncoder, Compression};
+use minify_service::{
+    compat::{builder, Compat},
+    Config,
+};
+use tokio::net::TcpListener;
+
+async fn legacy_server(request: Request) -> Response {
+    assert_eq!(request.uri(), "/min/f=test%2Eless&1234");
+    assert_eq!(request.headers()[header::AUTHORIZATION], "Digest fixture");
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(b"a{color:#fff}").unwrap();
+    let mut response = (StatusCode::OK, encoder.finish().unwrap()).into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+    headers.append(header::SET_COOKIE, HeaderValue::from_static("a=1"));
+    headers.append(header::SET_COOKIE, HeaderValue::from_static("b=2"));
+    headers.insert(header::CONNECTION, HeaderValue::from_static("x-temporary"));
+    headers.insert("x-temporary", HeaderValue::from_static("fixture"));
+    response
+}
+
+#[tokio::test]
+async fn forwarding_keeps_encoded_path_auth_and_response_headers() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let app = Router::new().fallback(legacy_server);
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let proxy = Compat::new(Some(&origin)).unwrap();
+    let request = Request::builder()
+        .uri("http://example.invalid/min/f=test%2Eless&1234")
+        .header(header::AUTHORIZATION, "Digest fixture")
+        .body(Body::empty())
+        .unwrap();
+    let response = proxy.forward(request).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CONTENT_ENCODING], "gzip");
+    assert_eq!(
+        response
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .map(|value| value.to_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["a=1", "b=2"]
+    );
+    assert!(!response.headers().contains_key("x-temporary"));
+    let body = to_bytes(response.into_body(), 1024).await.unwrap();
+    let mut decoded = String::new();
+    GzDecoder::new(body.as_ref())
+        .read_to_string(&mut decoded)
+        .unwrap();
+    assert_eq!(decoded, "a{color:#fff}");
+    server.abort();
+}
+
+#[tokio::test]
+async fn forwarding_rejects_paths_outside_fixed_routes() {
+    let proxy = Compat::new(Some("http://127.0.0.1")).unwrap();
+    let request = Request::builder()
+        .uri("/min/compat/export-config.php")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(proxy.forward(request).await.status(), StatusCode::NOT_FOUND);
+    assert!(Compat::new(Some("http://127.0.0.1/other")).is_err());
+}
+
+#[tokio::test]
+async fn builder_gates_enabled_ui_and_serves_known_assets() {
+    let path: Uri = "/min/builder/".parse().unwrap();
+    let disabled = Config::default();
+    let response = builder(&disabled, &path).unwrap();
+    assert!(to_bytes(response.into_body(), 4096)
+        .await
+        .unwrap()
+        .starts_with(b"This application is not enabled."));
+
+    let auth_required = Config {
+        enable_builder: true,
+        ..Config::default()
+    };
+    assert!(builder(&auth_required, &path).is_none());
+
+    let open = Config {
+        enable_builder: true,
+        builder_auth: false,
+        ..Config::default()
+    };
+    let response = builder(&open, &path).unwrap();
+    let content = to_bytes(response.into_body(), 20_000).await.unwrap();
+    let html = std::str::from_utf8(&content).unwrap();
+    assert!(html.contains("Minify URI Builder"));
+    assert!(html.contains("Powered by Minify 3"));
+    assert!(!html.contains("<?php"));
+
+    let path: Uri = "/min/builder/rewriteTest.js".parse().unwrap();
+    let response = builder(&disabled, &path).unwrap();
+    let content = to_bytes(response.into_body(), 1024).await.unwrap();
+    assert_eq!(content.as_ref(), b"1");
+}

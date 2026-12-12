@@ -2,11 +2,15 @@
 /**
  * Utility functions for generating URIs in HTML files
  *
+ * @warning These functions execute min/groupsConfig.php, sometimes multiple times.
+ * You must make sure that functions are not redefined, and if your use custom sources,
+ * you must require_once __DIR__ . '/lib/Minify/Source.php' so that
+ * class is available.
+ *
  * @package Minify
  */
 
-require_once dirname(__FILE__) . '/lib/Minify/HTML/Helper.php';
-
+require __DIR__ . '/bootstrap.php';
 
 /*
  * Get an HTML-escaped Minify URI for a group or set of files. By default, URIs
@@ -44,7 +48,7 @@ function Minify_getUri($keyOrFiles, $opts = array())
  *
  * Since this makes a bunch of stat() calls, you might not want to check this
  * on every request.
- * 
+ *
  * @param array $keysAndFiles group keys and/or file paths/URIs.
  * @return int latest modification time of all given keys/files
  */
@@ -52,7 +56,7 @@ function Minify_mtime($keysAndFiles, $groupsConfigFile = null)
 {
     $gc = null;
     if (! $groupsConfigFile) {
-        $groupsConfigFile = dirname(__FILE__) . '/groupsConfig.php';
+        $groupsConfigFile = Minify_HTML_Helper::app()->groupsConfigPath;
     }
     $sources = array();
     foreach ($keysAndFiles as $keyOrFile) {
