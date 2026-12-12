@@ -106,7 +106,10 @@ fn combine_js<'a>(
 }
 
 fn process_js_group(parts: &[&str], skip: bool) -> Result<String, String> {
-    let text = parts.join(JS_SEPARATOR);
+    let text = match parts {
+        [single] => Cow::Borrowed(*single),
+        _ => Cow::Owned(parts.join(JS_SEPARATOR)),
+    };
     if skip {
         return Ok(trim_php(&text.replace("\r\n", "\n")).to_owned());
     }
@@ -165,12 +168,12 @@ fn legacy_strings(code: &str) -> Result<String, String> {
         let [part] = literal.quasis.as_slice() else {
             return Err("压缩后出现插值模板".into());
         };
-        let value = part
-            .value
-            .cooked
-            .filter(|_| !part.lone_surrogates)
-            .ok_or("无法安全还原旧版脚本的字符串")?;
-        let quoted = serde_json::to_string(value.as_str()).map_err(|_| "字符串转义失败")?;
+        let value = part.value.cooked.ok_or("无法安全还原旧版脚本的字符串")?;
+        let mut quoted = serde_json::to_string(value.as_str()).map_err(|_| "字符串转义失败")?;
+        if part.lone_surrogates {
+            // Oxc 用 U+FFFD 后跟四位十六进制标记孤立代理项和 U+FFFD 自身。
+            quoted = quoted.replace('\u{fffd}', "\\u");
+        }
         output.push_str(&code[offset..literal.span.start as usize]);
         output.push_str(
             &quoted

@@ -325,3 +325,19 @@ fn quote_repair_does_not_touch_regular_expressions_or_native_templates() {
     );
     assert!(result.contains("tag\x60answer ${value}\x60"), "{result}");
 }
+
+#[test]
+fn js_surrogate_escapes_still_represent_the_original_utf16_units() {
+    let js = r#"var text = "\ud800\ufffd\udfff\n";"#;
+    let result = output(
+        &config(),
+        Kind::Js,
+        &[source("/site/units.js", js, false)],
+        false,
+        false,
+    );
+    assert_eq!(
+        result.to_ascii_lowercase(),
+        r#"var text="\ud800\ufffd\udfff\n";"#
+    );
+}

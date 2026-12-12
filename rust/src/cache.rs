@@ -141,6 +141,23 @@ impl ArtifactCache {
             .map_err(|failure| *failure)
     }
 
+    /// 只查询内存。源摘要或压缩产物缺失时，由服务调度读盘和生成工作。
+    pub fn memory_hit(&self, cfg: &Config, selection: &Selection, gzip: bool) -> Option<Bytes> {
+        let digests = selection
+            .sources
+            .iter()
+            .map(|source| {
+                if source.compiled.is_some() {
+                    return None;
+                }
+                self.fingerprints.get(&source.stamp)
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let key = artifact_key(cfg, selection, digests.into_iter());
+        self.artifacts
+            .get(&if gzip { gzip_key(cfg, key) } else { key })
+    }
+
     pub fn get(
         &self,
         cfg: &Config,
@@ -161,7 +178,7 @@ impl ArtifactCache {
             .iter()
             .map(|source| self.prepare(source))
             .collect::<Result<_, _>>()?;
-        let key = artifact_key(cfg, selection, &files);
+        let key = artifact_key(cfg, selection, files.iter().map(|file| file.digest));
         let mut plain = || {
             self.cached(key, || {
                 // 摘要命中但产物被淘汰时才重新读取，避免文件在两次读取间变化导致缓存污染。
@@ -193,12 +210,7 @@ impl ArtifactCache {
         };
 
         if gzip {
-            let mut encoded = Hasher::new();
-            encoded
-                .update(b"gzip")
-                .update(&[cfg.encode_level as u8])
-                .update(key.as_bytes());
-            self.cached(encoded.finalize(), || encode(&plain()?, cfg.encode_level))
+            self.cached(gzip_key(cfg, key), || encode(&plain()?, cfg.encode_level))
         } else {
             plain()
         }
@@ -211,7 +223,15 @@ fn field(hasher: &mut Hasher, value: &[u8]) {
         .update(value);
 }
 
-fn artifact_key(cfg: &Config, selection: &Selection, files: &[Prepared]) -> Hash {
+fn gzip_key(cfg: &Config, key: Hash) -> Hash {
+    Hasher::new()
+        .update(b"gzip")
+        .update(&[cfg.encode_level as u8])
+        .update(key.as_bytes())
+        .finalize()
+}
+
+fn artifact_key(cfg: &Config, selection: &Selection, digests: impl Iterator<Item = Hash>) -> Hash {
     let mut hash = Hasher::new();
     hash.update(FORMAT).update(&[
         selection.kind as u8,
@@ -220,14 +240,13 @@ fn artifact_key(cfg: &Config, selection: &Selection, files: &[Prepared]) -> Hash
         cfg.rewrite_css_uris as u8,
         cfg.bubble_css_imports as u8,
     ]);
-    for (source, file) in selection.sources.iter().zip(files) {
+    for (source, digest) in selection.sources.iter().zip(digests) {
         field(&mut hash, source.logical.as_bytes());
         if selection.kind == Kind::Css && cfg.rewrite_css_uris {
             let directory = transform::public_directory(&source.path, cfg).unwrap_or_default();
             field(&mut hash, directory.as_bytes());
         }
-        hash.update(&[source.skip as u8])
-            .update(file.digest.as_bytes());
+        hash.update(&[source.skip as u8]).update(digest.as_bytes());
     }
     hash.finalize()
 }

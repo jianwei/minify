@@ -60,7 +60,13 @@ fn same_length_replacement_preserving_mtime_cannot_reuse_old_bytes() {
         .set_modified(original_time)
         .unwrap();
     fs::rename(new, &file).unwrap();
+    let changed = resolve(&cfg, "f=a.js").unwrap();
+    assert!(cache.memory_hit(&cfg, &changed, false).is_none());
     assert!(request(&cache, &cfg, "f=a.js").contains("99"));
+    assert!(cache
+        .memory_hit(&cfg, &changed, false)
+        .unwrap()
+        .ends_with(b"99;"));
     assert_eq!(cache.build_count(), 2);
 }
 

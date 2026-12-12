@@ -1,4 +1,4 @@
-//! 与同目录的 stages.php 配对。独立测量各阶段，完整生成单独计时。
+//! 与同目录的 stages.php 配对。两侧均按读取、处理和 gzip 的顺序计时，CSS 纯拼接另外测量。
 use flate2::{write::GzEncoder, Compression};
 use minify_service::{
     transform::{self, Input},
@@ -14,21 +14,6 @@ use std::{
 };
 
 const WARMUP: usize = 10;
-
-fn measure<T>(runs: usize, mut task: impl FnMut() -> T) -> Vec<f64> {
-    for _ in 0..WARMUP {
-        black_box(task());
-    }
-    (0..runs)
-        .map(|_| {
-            let start = Instant::now();
-            let result = black_box(task());
-            let elapsed = start.elapsed().as_secs_f64() * 1000.;
-            drop(result);
-            elapsed
-        })
-        .collect()
-}
 
 fn read(paths: &[PathBuf]) -> Vec<Vec<u8>> {
     paths
@@ -68,24 +53,52 @@ fn stages(directory: &Path, kind: Kind, names: &[&str], runs: usize) -> Value {
     } else {
         b""
     };
-    let joined = files.join(separator);
-    let minify = || match kind {
-        Kind::Js => transform_files(&cfg, kind, &paths[..1], std::slice::from_ref(&joined)),
-        Kind::Css => transform_files(&cfg, kind, &paths, &files),
-    };
-    let minified = minify();
-    assert_eq!(minified, transform_files(&cfg, kind, &paths, &files));
-    let total = || gzip(&transform_files(&cfg, kind, &paths, &read(&paths)));
-    assert_eq!(total(), gzip(&minified));
+    let expected = transform_files(&cfg, kind, &paths, &files);
+    let compressed = gzip(&expected);
+    let mut samples: [Vec<f64>; 5] = std::array::from_fn(|_| Vec::with_capacity(runs));
+    for i in 0..(WARMUP + runs) {
+        let start = Instant::now();
+        let parts = read(&paths);
+        let after_read = Instant::now();
+        let joined = (kind == Kind::Js).then(|| parts.join(separator));
+        let before_minify = Instant::now();
+        let minified = match &joined {
+            Some(text) => transform_files(&cfg, kind, &paths[..1], std::slice::from_ref(text)),
+            None => transform_files(&cfg, kind, &paths, &parts),
+        };
+        let after_minify = Instant::now();
+        let encoded = gzip(&minified);
+        let finished = Instant::now();
+        let join = if kind == Kind::Js {
+            before_minify - after_read
+        } else {
+            let begin = Instant::now();
+            let raw = black_box(parts.join(separator));
+            let elapsed = begin.elapsed();
+            drop(raw);
+            elapsed
+        };
+        assert_eq!(minified, expected);
+        assert_eq!(encoded, compressed);
+        if i >= WARMUP {
+            let durations = [
+                after_read - start,
+                join,
+                after_minify - before_minify,
+                finished - after_minify,
+                finished - start,
+            ];
+            for (samples, duration) in samples.iter_mut().zip(durations) {
+                samples.push(duration.as_secs_f64() * 1000.);
+            }
+        }
+    }
+    let [read, join, minify, gzip, total] = samples;
     json!({
         "input_bytes": files.iter().map(Vec::len).sum::<usize>(),
-        "minified_bytes": minified.len(),
-        "gzip_bytes": gzip(&minified).len(),
-        "read": measure(runs, || read(&paths)),
-        "join": measure(runs, || files.join(separator)),
-        "minify": measure(runs, minify),
-        "gzip": measure(runs, || gzip(&minified)),
-        "total": measure(runs, total),
+        "minified_bytes": expected.len(),
+        "gzip_bytes": compressed.len(),
+        "read": read, "join": join, "minify": minify, "gzip": gzip, "total": total,
     })
 }
 

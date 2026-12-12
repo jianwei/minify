@@ -74,13 +74,16 @@ impl Styles {
         }
     }
 
-    pub fn compile(&self, cfg: &Config, selection: &mut Selection) -> Result<(), StyleError> {
-        if selection.kind != Kind::Css
-            || !selection
+    pub fn required(selection: &Selection) -> bool {
+        selection.kind == Kind::Css
+            && selection
                 .sources
                 .iter()
                 .any(|source| preprocessor(&source.path))
-        {
+    }
+
+    pub fn compile(&self, cfg: &Config, selection: &mut Selection) -> Result<(), StyleError> {
+        if !Self::required(selection) {
             return Ok(());
         }
         let roots = Roots::new(cfg).map_err(|_| StyleError::Denied)?;

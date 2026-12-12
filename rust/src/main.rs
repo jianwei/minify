@@ -14,6 +14,7 @@ use minify_service::{
     Config,
 };
 use std::sync::Arc;
+use tokio::task::block_in_place;
 use tokio::{net::TcpListener, signal, sync::Semaphore};
 
 struct Service {
@@ -60,16 +61,18 @@ impl Service {
             return Some(protocol::error(StatusCode::SERVICE_UNAVAILABLE));
         };
         if is_static {
-            return static_service::serve(&cfg, uri, headers, |selection| {
-                // static/gen.php 调用 Minify::combine，使用库默认的转换选项。
-                let defaults = Config {
-                    doc_root: cfg.doc_root.clone(),
-                    symlinks: cfg.symlinks.clone(),
-                    ..Config::default()
-                };
-                let mut selection = selection.clone();
-                self.styles.compile(&cfg, &mut selection)?;
-                cache::render(&defaults, &selection, false).map_err(|_| StyleError::Unsupported)
+            return block_in_place(|| {
+                static_service::serve(&cfg, uri, headers, |selection| {
+                    // static/gen.php 调用 Minify::combine，使用库默认的转换选项。
+                    let defaults = Config {
+                        doc_root: cfg.doc_root.clone(),
+                        symlinks: cfg.symlinks.clone(),
+                        ..Config::default()
+                    };
+                    let mut selection = selection.clone();
+                    self.styles.compile(&cfg, &mut selection)?;
+                    cache::render(&defaults, &selection, false).map_err(|_| StyleError::Unsupported)
+                })
             });
         }
         let Some(query) = resolver::query(uri) else {
@@ -89,10 +92,12 @@ impl Service {
             Err(ResolveError::Compat) => return None,
         };
         // 先检查导入的样式，再判断 304。仅修改局部文件时主文件时间可以不变。
-        match self.styles.compile(&cfg, &mut selection) {
-            Ok(()) => {}
-            Err(StyleError::Denied) => return Some(protocol::error(StatusCode::BAD_REQUEST)),
-            Err(StyleError::Unsupported) => return None,
+        if Styles::required(&selection) {
+            match block_in_place(|| self.styles.compile(&cfg, &mut selection)) {
+                Ok(()) => {}
+                Err(StyleError::Denied) => return Some(protocol::error(StatusCode::BAD_REQUEST)),
+                Err(StyleError::Unsupported) => return None,
+            }
         }
         let raw = uri.path_and_query().map_or("/", |part| part.as_str());
         let debug = protocol::debug(&cfg, headers, raw, &query);
@@ -101,7 +106,16 @@ impl Service {
             return Some(response);
         }
         let gzip = protocol::gzip(&cfg, headers);
-        match self.artifacts.get(&cfg, &selection, gzip, debug) {
+        let cached = if debug {
+            None
+        } else {
+            self.artifacts.memory_hit(&cfg, &selection, gzip)
+        };
+        let body = match cached {
+            Some(body) => Ok(body),
+            None => block_in_place(|| self.artifacts.get(&cfg, &selection, gzip, debug)),
+        };
+        match body {
             Ok(body) => Some(protocol::respond(
                 &cfg,
                 headers,
@@ -122,7 +136,7 @@ async fn dispatch(State(service): State<Arc<Service>>, request: Request) -> Resp
     let Ok(permit) = service.workers.clone().acquire_owned().await else {
         return protocol::error(StatusCode::SERVICE_UNAVAILABLE);
     };
-    let result = tokio::task::block_in_place(|| service.handle(request.uri(), request.headers()));
+    let result = service.handle(request.uri(), request.headers());
     drop(permit);
     match result {
         Some(response) => response,
