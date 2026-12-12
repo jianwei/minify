@@ -1,4 +1,5 @@
-FROM rust:1.98-slim-bookworm AS build
+ARG RUST_IMAGE=rust:1.98-slim-bookworm
+FROM ${RUST_IMAGE} AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src/ src/

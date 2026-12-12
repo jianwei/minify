@@ -1,0 +1,47 @@
+name: minify
+services:
+  minify-php:
+    image: minify-php-compat
+    build:
+      context: ..
+      dockerfile: rust/deploy/compat.Dockerfile
+    volumes:
+      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
+      - ${MINIFY_PHP_CONFIG:-../config.php}:/app/config.php:ro
+      - ${MINIFY_GROUPS:-../groupsConfig.php}:/app/groupsConfig.php:ro
+      - config:/run/minify
+      - static:/app/static
+      - php-cache:/opt/tuniu/minify_cache
+    command:
+      - sh
+      - -ec
+      - |
+        php /app/rust/compat/export-config.php /var/www/html > /run/minify/config.tmp
+        mv /run/minify/config.tmp /run/minify/config.json
+        exec apache2-foreground
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(is_file('/run/minify/config.json') && @fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  minify-rust:
+    image: minify-rust
+    build: .
+    depends_on:
+      minify-php:
+        condition: service_healthy
+    environment:
+      MINIFY_CONFIG: /run/minify/config.json
+      MINIFY_PHP_ORIGIN: http://minify-php
+    ports:
+      - "127.0.0.1:${MINIFY_PORT:-8080}:8080"
+    volumes:
+      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
+      - config:/run/minify:ro
+      - static:/app/static
+      - rust-cache:/opt/tuniu/minify_cache
+volumes:
+  config:
+  static:
+  php-cache:
+  rust-cache:

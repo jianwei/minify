@@ -276,6 +276,10 @@ pub fn serve(
             }));
         }
     }
+    // 与旧服务器的 !-f 一致。兼容模式也要命中已发布的同一份静态内容。
+    if cfg.compat_only {
+        return None;
+    }
     if !cfg.enable_static {
         return Some(plain(StatusCode::OK, DISABLED));
     }

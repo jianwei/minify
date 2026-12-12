@@ -1,6 +1,7 @@
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode, Uri};
 use flate2::read::GzDecoder;
 use minify_service::resolver::{self, ResolveError};
+use minify_service::styles::{StyleError, Styles};
 use minify_service::{static_service, Config, Kind};
 use std::fs;
 use std::io::Read;
@@ -105,10 +106,9 @@ fn distinguishes_bare_empty_and_preprocessor_requests() {
         resolver::resolve(&cfg, "f="),
         Err(ResolveError::Empty)
     ));
-    assert!(matches!(
-        resolver::resolve(&cfg, "f=css/source.less"),
-        Err(ResolveError::Compat)
-    ));
+    let source = resolver::resolve(&cfg, "f=css/source.less").unwrap();
+    assert_eq!(source.kind, Kind::Css);
+    assert!(source.sources[0].compiled.is_none());
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn static_request_redirects_to_current_generation_then_reuses_the_artifact() {
     assert_eq!(location, "/min/static/123/g=shell&z=.js");
     let uri: Uri = location.parse().unwrap();
     let response = static_service::serve(&cfg, &uri, &headers, |selection| {
-        fs::read(&selection.sources[0].path).map_err(|error| error.to_string())
+        fs::read(&selection.sources[0].path).map_err(|_| StyleError::Unsupported)
     })
     .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -271,7 +271,7 @@ fn static_generation_error_allows_php_fallback_and_persists_no_body() {
     let headers = HeaderMap::new();
     let response = static_service::serve(&cfg, &uri, &headers, |selection| {
         assert_eq!(selection.sources[0].logical, "/js/a.js");
-        Err("压缩器无法处理该脚本".into())
+        Err(StyleError::Unsupported)
     });
     assert!(response.is_none());
     assert!(cfg
@@ -283,7 +283,7 @@ fn static_generation_error_allows_php_fallback_and_persists_no_body() {
         .is_none());
 
     let response = static_service::serve(&cfg, &uri, &headers, |selection| {
-        fs::read(&selection.sources[0].path).map_err(|error| error.to_string())
+        fs::read(&selection.sources[0].path).map_err(|_| StyleError::Unsupported)
     })
     .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -312,6 +312,40 @@ fn static_redirect_preserves_encoded_commas_and_parameter_order() {
     })
     .unwrap();
     assert_eq!(served.status(), StatusCode::OK);
+}
+
+#[test]
+fn static_style_dependency_denied_never_falls_back() {
+    let (_fixture, mut cfg) = assets();
+    cfg.enable_static = true;
+    cfg.allow_dirs.push("//css".into());
+    fs::write(
+        cfg.doc_root.join("css/blocked.scss"),
+        "@import \"../js/forbidden.scss\"; .demo { color: red; }",
+    )
+    .unwrap();
+    fs::write(
+        cfg.doc_root.join("js/forbidden.scss"),
+        ".private { color: blue; }",
+    )
+    .unwrap();
+    fs::create_dir(cfg.static_dir.join("123")).unwrap();
+    let uri = "/min/static/123/f=css/blocked.scss&z=.css".parse().unwrap();
+    let styles = Styles::new(1024 * 1024);
+    let response = static_service::serve(&cfg, &uri, &HeaderMap::new(), |selection| {
+        let mut selection = selection.clone();
+        styles.compile(&cfg, &mut selection)?;
+        Ok("/* 应拒绝此次生成 */".as_bytes().to_vec())
+    })
+    .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(cfg
+        .static_dir
+        .join("123")
+        .read_dir()
+        .unwrap()
+        .next()
+        .is_none());
 }
 
 #[tokio::test]

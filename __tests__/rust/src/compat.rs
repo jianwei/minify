@@ -6,14 +6,14 @@ use std::{
 use axum::{
     body::{to_bytes, Body},
     extract::Request,
-    http::{header, HeaderValue, StatusCode, Uri},
+    http::{header, HeaderMap, HeaderValue, StatusCode, Uri},
     response::{IntoResponse, Response},
     Router,
 };
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
 use minify_service::{
     compat::{builder, Compat},
-    Config,
+    static_service, Config,
 };
 use tokio::net::TcpListener;
 
@@ -141,4 +141,63 @@ async fn builder_serves_only_deployed_assets_without_php() {
         ..local
     };
     assert!(builder(&remote, &path).is_none());
+}
+
+#[tokio::test]
+async fn compat_static_prefers_published_content_and_forwards_only_cache_misses() {
+    let fixtures = tempfile::tempdir().unwrap();
+    let static_dir = fixtures.path().join("static");
+    let generation = static_dir.join("123");
+    fs::create_dir_all(&generation).unwrap();
+    fs::write(generation.join("f=legacy.css"), b"a{color:#111}").unwrap();
+    let source = fixtures.path().join("legacy.css");
+    fs::write(&source, b"a{color:#222}").unwrap();
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let upstream = Router::new().fallback(|request: Request| async move {
+        assert_eq!(request.uri(), "/min/static/123/f=fallback.css");
+        (StatusCode::OK, "a{color:#333}")
+    });
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let cfg = Config {
+        doc_root: fixtures.path().to_owned(),
+        static_dir,
+        compat_only: true,
+        enable_static: true,
+        compat_origin: Some(origin.clone()),
+        ..Config::default()
+    };
+    let proxy = Compat::new(Some(&origin)).unwrap();
+
+    let published: Uri = "/min/static/123/f=legacy.css".parse().unwrap();
+    let headers = HeaderMap::new();
+    let first = static_service::serve(&cfg, &published, &headers, |_| unreachable!()).unwrap();
+    assert_eq!(first.status(), StatusCode::OK);
+    assert_eq!(first.headers()[header::CACHE_CONTROL], "max-age=31536000");
+    assert_eq!(
+        to_bytes(first.into_body(), 1024).await.unwrap(),
+        "a{color:#111}"
+    );
+
+    fs::write(&source, b"a{color:#444}").unwrap();
+    let after_edit = static_service::serve(&cfg, &published, &headers, |_| unreachable!()).unwrap();
+    assert_eq!(
+        to_bytes(after_edit.into_body(), 1024).await.unwrap(),
+        "a{color:#111}"
+    );
+
+    let missing: Uri = "/min/static/123/f=fallback.css".parse().unwrap();
+    let request = Request::builder()
+        .uri(missing.clone())
+        .body(Body::empty())
+        .unwrap();
+    assert!(static_service::serve(&cfg, &missing, &headers, |_| unreachable!()).is_none());
+    let forwarded = proxy.forward(request).await;
+    assert_eq!(forwarded.status(), StatusCode::OK);
+    assert_eq!(
+        to_bytes(forwarded.into_body(), 1024).await.unwrap(),
+        "a{color:#333}"
+    );
+    server.abort();
 }

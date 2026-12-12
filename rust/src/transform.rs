@@ -2,6 +2,8 @@ use std::{borrow::Cow, path::Path, sync::LazyLock};
 
 use lightningcss::stylesheet::{ParserOptions, PrinterOptions, StyleSheet};
 use oxc_allocator::Allocator;
+use oxc_ast::ast::TemplateLiteral;
+use oxc_ast_visit::Visit;
 use oxc_codegen::{Codegen, CodegenOptions, LegalComment};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -118,10 +120,67 @@ fn process_js_group(parts: &[&str], skip: bool) -> Result<String, String> {
     }
     let mut options = CodegenOptions::minify();
     options.comments.legal = LegalComment::Inline;
-    Ok(Codegen::new()
+    let code = Codegen::new()
         .with_options(options)
         .build(&parsed.program)
-        .code)
+        .code;
+    if !code.contains('`') {
+        return Ok(code);
+    }
+    if text.contains('`') {
+        let mut templates = Templates::default();
+        templates.visit_program(&parsed.program);
+        if !templates.0.is_empty() {
+            return Ok(code);
+        }
+    }
+    legacy_strings(&code)
+}
+
+#[derive(Default)]
+struct Templates<'a>(Vec<&'a TemplateLiteral<'a>>);
+
+impl<'a> Visit<'a> for Templates<'a> {
+    fn visit_template_literal(&mut self, literal: &TemplateLiteral<'a>) {
+        self.0.push(self.alloc(literal));
+    }
+}
+
+/// Oxc 可能将旧脚本中的普通字符串打印为 ES2015 模板。按语法节点恢复引号，
+/// 避免替换正则、注释或字符串正文中的反引号。含原生模板的脚本不走这里。
+fn legacy_strings(code: &str) -> Result<String, String> {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, code, SourceType::cjs()).parse();
+    if !parsed.errors.is_empty() {
+        return Err("无法检查压缩后脚本".into());
+    }
+    let mut templates = Templates::default();
+    templates.visit_program(&parsed.program);
+    templates
+        .0
+        .sort_unstable_by_key(|template| template.span.start);
+    let mut output = String::with_capacity(code.len());
+    let mut offset = 0;
+    for literal in templates.0 {
+        let [part] = literal.quasis.as_slice() else {
+            return Err("压缩后出现插值模板".into());
+        };
+        let value = part
+            .value
+            .cooked
+            .filter(|_| !part.lone_surrogates)
+            .ok_or("无法安全还原旧版脚本的字符串")?;
+        let quoted = serde_json::to_string(value.as_str()).map_err(|_| "字符串转义失败")?;
+        output.push_str(&code[offset..literal.span.start as usize]);
+        output.push_str(
+            &quoted
+                .replace('\u{2028}', "\\u2028")
+                .replace('\u{2029}', "\\u2029"),
+        );
+        offset = literal.span.end as usize;
+    }
+    output.push_str(&code[offset..]);
+    Ok(output)
 }
 
 fn combine_css<'a>(

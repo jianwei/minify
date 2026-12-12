@@ -108,9 +108,7 @@ impl Config {
         if let Some(pattern) = &self.no_min_pattern {
             Regex::new(pattern).map_err(|e| format!("no_min_pattern 无效，{e}"))?;
         }
-        if (self.compat_only || self.enable_builder)
-            && self.compat_origin.is_none()
-        {
+        if (self.compat_only || self.enable_builder) && self.compat_origin.is_none() {
             return Err("动态 PHP 配置和启用 Builder 需要 MINIFY_PHP_ORIGIN".into());
         }
         if !self.doc_root.is_dir() {
@@ -138,7 +136,10 @@ impl Config {
             cfg.to_mut().doc_root = root;
         }
         for (alias, path) in &self.symlinks {
-            let target = fs::canonicalize(path)?;
+            // 单个映射在发布过程中短暂缺失时，由解析器逐文件执行缺失处理。
+            let Ok(target) = fs::canonicalize(path) else {
+                continue;
+            };
             if target != *path {
                 cfg.to_mut().symlinks.insert(alias.clone(), target);
             }

@@ -187,7 +187,11 @@ pub fn conditional(
     mtime: u64,
     debug: bool,
 ) -> Option<Response> {
-    if debug || cfg.invalidate {
+    if debug
+        || cfg.invalidate
+        || (!headers.contains_key(header::IF_NONE_MATCH)
+            && !headers.contains_key(header::IF_MODIFIED_SINCE))
+    {
         return None;
     }
     let base_tag = etag(cfg, mtime, false);

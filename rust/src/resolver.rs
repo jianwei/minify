@@ -15,6 +15,7 @@ pub struct Source {
     pub skip: bool,
     pub mtime: u64,
     pub compiled: Option<Bytes>,
+    pub(crate) stamp: crate::cache::Stamp,
 }
 
 #[derive(Clone, Debug)]
@@ -137,7 +138,9 @@ impl Roots {
                 Some((prefix, target.clone()))
             })
             .collect();
-        let allowed = if cfg.allow_dirs.is_empty() && aliases.is_empty() {
+        let default_root = cfg.allow_dirs.is_empty()
+            || (cfg.allow_dirs.len() == 1 && cfg.allow_dirs[0].as_os_str() == "//");
+        let allowed = if default_root && aliases.is_empty() {
             vec![document.clone()]
         } else {
             cfg.allow_dirs
@@ -161,7 +164,9 @@ impl Roots {
     }
 
     pub(crate) fn allows(&self, path: &Path) -> bool {
-        self.allowed.iter().any(|directory| path.starts_with(directory))
+        self.allowed
+            .iter()
+            .any(|directory| path.starts_with(directory))
     }
 
     fn web_file(&self, logical: &str) -> PathBuf {
@@ -205,7 +210,7 @@ impl Roots {
             "css" | "less" | "sass" | "scss" => Kind::Css,
             _ => return None,
         };
-        let meta = fs::metadata(&path).ok()?;
+        let meta = fs::symlink_metadata(&path).ok()?;
         if !meta.is_file() || File::open(&path).is_err() {
             return None;
         }
@@ -224,6 +229,7 @@ impl Roots {
                 skip,
                 mtime,
                 compiled: None,
+                stamp: meta.into(),
             },
             kind,
         ))

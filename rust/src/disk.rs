@@ -63,7 +63,7 @@ impl Disk {
         };
         check_directory(dir)?;
         let path = dir.join(entry_name(key));
-        let mut file = open_regular(&path, &OpenOptions::new().read(true))?;
+        let mut file = open_regular(&path, OpenOptions::new().read(true))?;
         let size = file.metadata()?.len();
         let Some(payload_size) = size
             .checked_sub(HEADER_LEN as u64)

@@ -272,3 +272,56 @@ fn debug_js_uses_filename_and_preserves_multiline_comments() {
         "\n/* source.js */\n\n/* 1 */ var x = 3;\n/* 2 */ /* start\n/* 3 *| continued */\n"
     );
 }
+
+#[test]
+fn old_scripts_keep_quoted_strings_and_literal_line_separators_escaped() {
+    let js = r#"var s = ["hello", "line\nnext", "a\u2028b\u2029", "price: ${x}", "quote\"\\end"];"#;
+    let result = output(
+        &config(),
+        Kind::Js,
+        &[source("/site/legacy.js", js, false)],
+        false,
+        false,
+    );
+    assert!(
+        !result.contains(['\x60', '\u{2028}', '\u{2029}']),
+        "{result}"
+    );
+    let values: Vec<String> =
+        serde_json::from_str(result.trim_start_matches("var s=").trim_end_matches(';')).unwrap();
+    assert_eq!(
+        values,
+        [
+            "hello",
+            "line\nnext",
+            "a\u{2028}b\u{2029}",
+            "price: ${x}",
+            "quote\"\\end"
+        ]
+    );
+}
+
+#[test]
+fn quote_repair_does_not_touch_regular_expressions_or_native_templates() {
+    let old = "var marker = /\\x60/; var text = 'value';".replace("\\x60", "\x60");
+    let result = output(
+        &config(),
+        Kind::Js,
+        &[source("/site/old.js", &old, false)],
+        false,
+        false,
+    );
+    assert!(
+        result.contains("/\x60/") && result.contains("\"value\""),
+        "{result}"
+    );
+    let modern = "var s = tag\x60answer ${value}\x60;";
+    let result = output(
+        &config(),
+        Kind::Js,
+        &[source("/site/new.js", modern, false)],
+        false,
+        false,
+    );
+    assert!(result.contains("tag\x60answer ${value}\x60"), "{result}");
+}

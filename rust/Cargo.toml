@@ -7,17 +7,17 @@ publish = false
 autotests = false
 
 [dependencies]
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "original-uri"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 blake3 = "1"
-flate2 = "1"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 form_urlencoded = "1"
-http-body-util = "0.1"
 httpdate = "1"
-hyper = { version = "1", features = ["http1", "client"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 lightningcss = { version = "=1.0.0-alpha.68", default-features = false }
 moka = { version = "0.12", features = ["sync"] }
 oxc_allocator = "=0.95.0"
+oxc_ast = "=0.95.0"
+oxc_ast_visit = "=0.95.0"
 oxc-css-parser = "=0.0.17"
 oxc_codegen = "=0.95.0"
 oxc_parser = "=0.95.0"
@@ -63,3 +63,8 @@ path = "../__tests__/rust/src/disk.rs"
 [[test]]
 name = "compat"
 path = "../__tests__/rust/src/compat.rs"
+
+[[bench]]
+name = "stages"
+path = "../__tests__/rust/stages.rs"
+harness = false

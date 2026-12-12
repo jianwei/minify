@@ -1,5 +1,7 @@
+pub mod cache;
 pub mod compat;
 mod config;
+pub mod disk;
 pub mod protocol;
 pub mod resolver;
 pub mod static_service;
@@ -13,5 +15,3 @@ pub enum Kind {
     Js,
     Css,
 }
-pub mod disk;
-pub mod cache;
