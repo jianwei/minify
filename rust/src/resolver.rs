@@ -1,4 +1,5 @@
 use crate::{Config, Kind, NO_MIN_PATTERN};
+use axum::body::Bytes;
 use axum::http::Uri;
 use regex::Regex;
 use std::collections::HashSet;
@@ -13,6 +14,7 @@ pub struct Source {
     pub logical: String,
     pub skip: bool,
     pub mtime: u64,
+    pub compiled: Option<Bytes>,
 }
 
 #[derive(Clone, Debug)]
@@ -86,7 +88,7 @@ impl Params {
         let extension = files[0]
             .rsplit_once('.')
             .map(|(_, extension)| extension)
-            .filter(|extension| matches!(*extension, "css" | "less" | "scss" | "js"))
+            .filter(|extension| matches!(*extension, "css" | "less" | "sass" | "scss" | "js"))
             .ok_or(ResolveError::BadRequest)?;
         if files.iter().any(|file| {
             !matches!(file.rsplit_once('.'), Some((stem, ext)) if !stem.is_empty() && ext == extension)
@@ -113,14 +115,14 @@ fn unique_list(value: &str) -> Result<Vec<&str>, ResolveError> {
     }
 }
 
-struct Roots {
+pub(crate) struct Roots {
     document: PathBuf,
     allowed: Vec<PathBuf>,
     aliases: Vec<(String, PathBuf)>,
 }
 
 impl Roots {
-    fn new(cfg: &Config) -> Result<Self, ResolveError> {
+    pub(crate) fn new(cfg: &Config) -> Result<Self, ResolveError> {
         let document = fs::canonicalize(&cfg.doc_root).map_err(|_| ResolveError::BadRequest)?;
         let aliases: Vec<_> = cfg
             .symlinks
@@ -158,6 +160,10 @@ impl Roots {
         })
     }
 
+    pub(crate) fn allows(&self, path: &Path) -> bool {
+        self.allowed.iter().any(|directory| path.starts_with(directory))
+    }
+
     fn web_file(&self, logical: &str) -> PathBuf {
         for (alias, target) in &self.aliases {
             if let Some(relative) = logical.strip_prefix(alias) {
@@ -186,18 +192,17 @@ impl Roots {
         logical: String,
         pattern: Option<&Regex>,
         offset: i64,
-    ) -> Option<(Source, Kind, bool)> {
+    ) -> Option<(Source, Kind)> {
         if hidden_basename(&path) {
             return None;
         }
         let path = fs::canonicalize(path).ok()?;
-        if hidden_basename(&path) || !self.allowed.iter().any(|dir| path.starts_with(dir)) {
+        if hidden_basename(&path) || !self.allows(&path) {
             return None;
         }
-        let (kind, preprocess) = match path.extension()?.to_str()? {
-            "js" => (Kind::Js, false),
-            "css" => (Kind::Css, false),
-            "less" | "scss" => (Kind::Css, true),
+        let kind = match path.extension()?.to_str()? {
+            "js" => Kind::Js,
+            "css" | "less" | "sass" | "scss" => Kind::Css,
             _ => return None,
         };
         let meta = fs::metadata(&path).ok()?;
@@ -218,9 +223,9 @@ impl Roots {
                 logical,
                 skip,
                 mtime,
+                compiled: None,
             },
             kind,
-            preprocess,
         ))
     }
 }
@@ -271,7 +276,7 @@ fn select(cfg: &Config, params: Params, static_request: bool) -> Result<Selectio
     let mut compat = false;
     let mut mtime = 0;
     for (path, logical) in candidates {
-        let Some((source, current, preprocess)) =
+        let Some((source, current)) =
             roots.checked_source(path, logical, pattern, cfg.uploader_hours_behind)
         else {
             if missing {
@@ -287,7 +292,6 @@ fn select(cfg: &Config, params: Params, static_request: bool) -> Result<Selectio
             compat = true;
         }
         kind.get_or_insert(current);
-        compat |= preprocess;
         mtime = mtime.max(source.mtime);
         sources.push(source);
     }

@@ -137,7 +137,7 @@ $_SERVER['DOCUMENT_ROOT'] = $docRoot;
 $_SERVER['QUERY_STRING'] = '';
 $_SERVER['REQUEST_URI'] = '/min/';
 
-$root = dirname(__DIR__);
+$root = dirname(__DIR__, 2);
 ob_start(static fn (string $contents): string => '');
 try {
     $app = require $root . '/bootstrap.php';

@@ -3,6 +3,7 @@ mod config;
 pub mod protocol;
 pub mod resolver;
 pub mod static_service;
+pub mod styles;
 pub mod transform;
 
 pub use config::{Config, NO_MIN_PATTERN};

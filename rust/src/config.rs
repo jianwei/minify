@@ -108,10 +108,10 @@ impl Config {
         if let Some(pattern) = &self.no_min_pattern {
             Regex::new(pattern).map_err(|e| format!("no_min_pattern 无效，{e}"))?;
         }
-        if (self.compat_only || (self.enable_builder && self.builder_auth))
+        if (self.compat_only || self.enable_builder)
             && self.compat_origin.is_none()
         {
-            return Err("动态 PHP 配置和启用认证的 Builder 需要 MINIFY_PHP_ORIGIN".into());
+            return Err("动态 PHP 配置和启用 Builder 需要 MINIFY_PHP_ORIGIN".into());
         }
         if !self.doc_root.is_dir() {
             return Err(format!("资源目录 {:?} 不存在", self.doc_root));

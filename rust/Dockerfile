@@ -1,8 +1,7 @@
-FROM rust:1.91-slim-bookworm AS build
+FROM rust:1.98-slim-bookworm AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src/ src/
-COPY builder/ builder/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
     cargo build --locked --release --bin minify-service \

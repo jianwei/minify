@@ -1,5 +1,5 @@
 /vendor/
 /static/[0-9]*
 
-/target/
-/minify.local.json
+/rust/target/
+/rust/minify.local.json

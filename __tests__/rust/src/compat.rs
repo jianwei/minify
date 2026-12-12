@@ -1,4 +1,7 @@
-use std::io::{Read, Write};
+use std::{
+    fs,
+    io::{Read, Write},
+};
 
 use axum::{
     body::{to_bytes, Body},
@@ -75,7 +78,7 @@ async fn forwarding_rejects_paths_outside_fixed_routes() {
 }
 
 #[tokio::test]
-async fn builder_gates_enabled_ui_and_serves_known_assets() {
+async fn builder_requires_php_for_enabled_ui_and_check() {
     let path: Uri = "/min/builder/".parse().unwrap();
     let disabled = Config::default();
     let response = builder(&disabled, &path).unwrap();
@@ -84,26 +87,58 @@ async fn builder_gates_enabled_ui_and_serves_known_assets() {
         .unwrap()
         .starts_with(b"This application is not enabled."));
 
-    let auth_required = Config {
-        enable_builder: true,
-        ..Config::default()
-    };
-    assert!(builder(&auth_required, &path).is_none());
-
     let open = Config {
         enable_builder: true,
         builder_auth: false,
         ..Config::default()
     };
-    let response = builder(&open, &path).unwrap();
-    let content = to_bytes(response.into_body(), 20_000).await.unwrap();
-    let html = std::str::from_utf8(&content).unwrap();
-    assert!(html.contains("Minify URI Builder"));
-    assert!(html.contains("Powered by Minify 3"));
-    assert!(!html.contains("<?php"));
+    assert!(builder(&open, &path).is_none());
+    let check: Uri = "/min/builder/ocCheck.php?hello=1".parse().unwrap();
+    assert!(builder(&open, &check).is_none());
+}
 
+#[tokio::test]
+async fn builder_serves_only_deployed_assets_without_php() {
+    let doc_root = tempfile::tempdir().unwrap();
+    let assets = doc_root.path().join("min/builder");
+    fs::create_dir_all(&assets).unwrap();
+    fs::write(assets.join("rewriteTest.js"), b"1").unwrap();
+    let local = Config {
+        doc_root: doc_root.path().to_owned(),
+        ..Config::default()
+    };
     let path: Uri = "/min/builder/rewriteTest.js".parse().unwrap();
-    let response = builder(&disabled, &path).unwrap();
+    let response = builder(&local, &path).unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CONTENT_TYPE],
+        "application/javascript"
+    );
     let content = to_bytes(response.into_body(), 1024).await.unwrap();
     assert_eq!(content.as_ref(), b"1");
+
+    let missing: Uri = "/min/builder/_index.js".parse().unwrap();
+    assert_eq!(
+        builder(&local, &missing).unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+    let template: Uri = "/min/builder/config.php".parse().unwrap();
+    assert!(builder(&local, &template).is_none());
+
+    #[cfg(unix)]
+    {
+        let private = doc_root.path().join("config.php");
+        fs::write(&private, b"<?php return 1;").unwrap();
+        std::os::unix::fs::symlink(&private, assets.join("_index.js")).unwrap();
+        assert_eq!(
+            builder(&local, &missing).unwrap().status(),
+            StatusCode::NOT_FOUND
+        );
+    }
+
+    let remote = Config {
+        compat_origin: Some("http://127.0.0.1:8090".to_owned()),
+        ..local
+    };
+    assert!(builder(&remote, &path).is_none());
 }

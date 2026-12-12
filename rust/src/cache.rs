@@ -1,4 +1,4 @@
-use crate::{disk::Disk, resolver::Selection, transform::{self, Input}, Config, Kind};
+use crate::{disk::Disk, resolver::{Source,Selection}, transform::{self, Input}, Config, Kind};
 use axum::body::Bytes;
 use blake3::{Hash, Hasher};
 use flate2::{write::GzEncoder, Compression};
@@ -23,7 +23,7 @@ pub enum Failure {
 
 // 修改时间相同、长度不变的原地覆盖也会改变 ctime。仅用此索引省去热请求的源文件读取。
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-struct Stamp {
+pub(crate) struct Stamp {
     device: u64,
     inode: u64,
     len: u64,
@@ -43,7 +43,7 @@ impl From<Metadata> for Stamp {
     }
 }
 
-fn stamp(path: &Path) -> Result<Stamp, Failure> {
+pub(crate) fn stamp(path: &Path) -> Result<Stamp, Failure> {
     fs::symlink_metadata(path)
         .ok()
         .filter(|meta| meta.is_file())
@@ -62,7 +62,7 @@ fn read_stable(path: &Path, before: Stamp) -> Result<Vec<u8>, Failure> {
 struct Prepared {
     stamp: Stamp,
     digest: Hash,
-    bytes: Option<Vec<u8>>,
+    bytes: Option<Bytes>,
 }
 
 pub struct ArtifactCache {
@@ -78,7 +78,7 @@ impl ArtifactCache {
             fingerprints: Cache::new(16_384),
             artifacts: Cache::builder()
                 .weigher(|_, value: &Bytes| u32::try_from(value.len().saturating_add(128)).unwrap_or(u32::MAX))
-                .max_capacity(cfg.memory_mib.saturating_mul(MIB))
+                .max_capacity(cfg.memory_mib.saturating_mul(MIB) / 4 * 3)
                 .build(),
             disk: Disk::new(&cfg.cache_dir, cfg.disk_mib.saturating_mul(MIB)),
             builds: AtomicUsize::new(0),
@@ -89,15 +89,19 @@ impl ArtifactCache {
         self.builds.load(Ordering::Relaxed)
     }
 
-    fn prepare(&self, path: &Path) -> Result<Prepared, Failure> {
+    fn prepare(&self, source: &Source) -> Result<Prepared, Failure> {
+        let path = &source.path;
         let stamp = stamp(path)?;
+        if let Some(bytes) = &source.compiled {
+            return Ok(Prepared { stamp, digest: blake3::hash(bytes), bytes: Some(bytes.clone()) });
+        }
         if let Some(digest) = self.fingerprints.get(&stamp) {
             return Ok(Prepared { stamp, digest, bytes: None });
         }
         let bytes = read_stable(path, stamp)?;
         let digest = blake3::hash(&bytes);
         self.fingerprints.insert(stamp, digest);
-        Ok(Prepared {stamp, digest, bytes: Some(bytes)})
+        Ok(Prepared {stamp, digest, bytes: Some(bytes.into())})
     }
 
     /// Moka 同一个键只执行一次生成闭包，失败后仍可重试。
@@ -118,7 +122,7 @@ impl ArtifactCache {
             return if gzip { encode(&body, cfg.encode_level) } else { Ok(body.into()) };
         }
         let mut files: Vec<_> = selection.sources.iter()
-            .map(|source| self.prepare(&source.path))
+            .map(|source| self.prepare(source))
             .collect::<Result<_, _>>()?;
         let key = artifact_key(cfg, selection, &files);
         let mut plain = || self.cached(key, || {
@@ -129,7 +133,7 @@ impl ArtifactCache {
                     if blake3::hash(&bytes) != file.digest {
                         return Err(Failure::Changed);
                     }
-                    file.bytes = Some(bytes);
+                    file.bytes = Some(bytes.into());
                 }
             }
             let inputs: Vec<_> = selection.sources.iter().zip(&files)
@@ -177,7 +181,10 @@ fn artifact_key(cfg: &Config, selection: &Selection, files: &[Prepared]) -> Hash
 
 pub fn render(cfg: &Config, selection: &Selection, debug: bool) -> Result<Vec<u8>, Failure> {
     let files: Vec<_> = selection.sources.iter()
-        .map(|source| read_stable(&source.path, stamp(&source.path)?))
+        .map(|source| match &source.compiled {
+            Some(bytes) => Ok(bytes.clone()),
+            None => read_stable(&source.path, stamp(&source.path)?).map(Bytes::from),
+        })
         .collect::<Result<_, _>>()?;
     let inputs: Vec<_> = selection.sources.iter().zip(&files)
         .map(|(source, bytes)| Input { path: &source.path, content: bytes, skip: source.skip })

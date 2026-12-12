@@ -1,16 +1,15 @@
-use std::{io::Write, time::Duration};
+use std::{fs, path::Path, time::Duration};
 
 use axum::{
     body::Body,
     extract::Request,
     http::{
-        header::{self, HeaderName, HeaderValue},
+        header::{self, HeaderName},
         uri::Authority,
         HeaderMap, StatusCode, Uri, Version,
     },
     response::{IntoResponse, Response},
 };
-use flate2::{write::DeflateEncoder, Compression};
 use hyper_util::{
     client::legacy::connect::HttpConnector, client::legacy::Client, rt::TokioExecutor,
 };
@@ -148,86 +147,48 @@ pub fn builder(cfg: &Config, uri: &Uri) -> Option<Response> {
             )
                 .into_response()
         }
-        "/min/builder/" | "/min/builder/index.php" if cfg.enable_builder && cfg.builder_auth => {
+        "/min/builder/" | "/min/builder/index.php" | "/min/builder/ocCheck.php"
+            if cfg.enable_builder =>
+        {
             return None;
-        }
-        "/min/builder/" | "/min/builder/index.php" if cfg.enable_builder => {
-            ([(header::CONTENT_TYPE, UTF8_HTML)], builder_html()).into_response()
         }
         "/min/builder/" | "/min/builder/index.php" => {
             ([(header::CONTENT_TYPE, UTF8_TEXT)], BUILDER_DISABLED).into_response()
         }
-        "/min/builder/ocCheck.php" if !cfg.enable_builder => {
+        "/min/builder/ocCheck.php" => {
             (StatusCode::FOUND, [(header::LOCATION, "/")]).into_response()
         }
-        "/min/builder/ocCheck.php" => builder_encoding_check(uri),
         "/min/builder/test.php" => ([(header::CONTENT_TYPE, UTF8_HTML)], "").into_response(),
         asset => {
-            let bytes = builder_asset(asset)?;
-            ([(header::CONTENT_TYPE, "application/javascript")], bytes).into_response()
+            let name = builder_asset(asset)?;
+            if cfg.compat_origin.is_some() {
+                return None;
+            }
+            match read_builder_asset(&cfg.doc_root, name) {
+                Some(bytes) => {
+                    ([(header::CONTENT_TYPE, "application/javascript")], bytes).into_response()
+                }
+                None => StatusCode::NOT_FOUND.into_response(),
+            }
         }
     };
     Some(response)
 }
 
-fn builder_html() -> String {
-    let template = include_str!("../builder/index.php");
-    let Some((_, template)) = template.split_once("\n?>\n") else {
-        return String::new();
-    };
-    let Some((template, _)) = template.rsplit_once("\n<?php\n") else {
-        return String::new();
-    };
-    let conditional_start = "<?php if ($symlinkOption): ?>";
-    let conditional_end = "<?php endif; ?>";
-    let Some((before, handler)) = template.split_once(conditional_start) else {
-        return String::new();
-    };
-    let Some((_, after)) = handler.split_once(conditional_end) else {
-        return String::new();
-    };
-    format!("{before}{after}").replace("<?php echo Minify::VERSION; ?>", "3")
-}
-
-fn builder_asset(path: &str) -> Option<&'static [u8]> {
-    match path {
-        "/min/builder/_index.js" => Some(include_bytes!("../builder/_index.js")),
-        "/min/builder/bm.js" => Some(include_bytes!("../builder/bm.js")),
-        "/min/builder/bm2.js" => Some(include_bytes!("../builder/bm2.js")),
-        "/min/builder/jquery-1.12.4.min.js" => {
-            Some(include_bytes!("../builder/jquery-1.12.4.min.js"))
-        }
-        "/min/builder/rewriteTest.js" => Some(include_bytes!("../builder/rewriteTest.js")),
-        _ => None,
-    }
-}
-
-fn builder_encoding_check(uri: &Uri) -> Response {
-    let query = uri.query().unwrap_or_default();
-    let hello = form_urlencoded::parse(query.as_bytes())
-        .take(1000)
-        .filter_map(|(key, value)| (key.trim_start_matches(' ') == "hello").then_some(value))
-        .last();
-    if hello.is_none_or(|value| value.is_empty() || value == "0") {
-        return ([(header::CONTENT_TYPE, UTF8_TEXT)], "0").into_response();
-    }
-    let mut encoder = DeflateEncoder::new(Vec::new(), Compression::default());
-    if encoder.write_all(&b"0123456789".repeat(500)).is_err() {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    }
-    let Ok(body) = encoder.finish() else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    (
-        [
-            (header::CONTENT_TYPE, HeaderValue::from_static(UTF8_HTML)),
-            (
-                header::CONTENT_ENCODING,
-                HeaderValue::from_static("deflate"),
-            ),
-            (header::VARY, HeaderValue::from_static("Accept-Encoding")),
-        ],
-        body,
+fn builder_asset(path: &str) -> Option<&str> {
+    let name = path.strip_prefix("/min/builder/")?;
+    matches!(
+        name,
+        "_index.js" | "bm.js" | "bm2.js" | "jquery-1.12.4.min.js" | "rewriteTest.js"
     )
-        .into_response()
+    .then_some(name)
+}
+
+fn read_builder_asset(doc_root: &Path, name: &str) -> Option<Vec<u8>> {
+    let directory = fs::canonicalize(doc_root.join("min/builder")).ok()?;
+    let asset = directory.join(name);
+    if !fs::symlink_metadata(&asset).ok()?.is_file() {
+        return None;
+    }
+    fs::read(asset).ok()
 }

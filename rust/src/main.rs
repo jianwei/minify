@@ -7,6 +7,7 @@ use axum::{
 use minify_service::{
     cache::{self, ArtifactCache, Failure},
     compat::{self, Compat},
+    styles::{Styles, StyleError},
     protocol, resolver::{self, ResolveError}, static_service, Config,
 };
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use tokio::{net::TcpListener, signal, sync::Semaphore};
 struct Service {
     cfg: Config,
     artifacts: ArtifactCache,
+    styles: Styles,
     php: Compat,
     workers: Arc<Semaphore>,
 }
@@ -24,6 +26,7 @@ impl Service {
         Ok(Self {
             php: Compat::new(cfg.compat_origin.as_deref())?,
             artifacts: ArtifactCache::new(&cfg),
+            styles: Styles::new(cfg.memory_mib.saturating_mul(1024 * 1024) / 4),
             workers: Arc::new(Semaphore::new(cfg.workers)),
             cfg,
         })
@@ -52,19 +55,27 @@ impl Service {
                     symlinks: cfg.symlinks.clone(),
                     ..Config::default()
                 };
-                cache::render(&defaults, selection, false).map_err(|_| "无法生成静态文件".into())
+                let mut selection = selection.clone();
+                self.styles.compile(&cfg, &mut selection)?;
+                cache::render(&defaults, &selection, false).map_err(|_| StyleError::Unsupported)
             });
         }
         let Some(query) = resolver::query(uri) else {
             return Some(StatusCode::NOT_FOUND.into_response());
         };
-        let selection = match resolver::resolve(&cfg, &query) {
+        let mut selection = match resolver::resolve(&cfg, &query) {
             Ok(value) => value,
             Err(ResolveError::Redirect) => return Some(protocol::redirect(if cfg.enable_builder { "builder/" } else { "/" })),
             Err(ResolveError::Empty) => return Some(protocol::no_sources_specified()),
             Err(ResolveError::BadRequest) => return Some(protocol::error(StatusCode::BAD_REQUEST)),
             Err(ResolveError::Compat) => return None,
         };
+        // 先检查导入的样式，再判断 304。仅修改局部文件时主文件时间可以不变。
+        match self.styles.compile(&cfg, &mut selection) {
+            Ok(()) => {},
+            Err(StyleError::Denied) => return Some(protocol::error(StatusCode::BAD_REQUEST)),
+            Err(StyleError::Unsupported) => return None,
+        }
         let raw = uri.path_and_query().map_or("/", |part| part.as_str());
         let debug = protocol::debug(&cfg, headers, raw, &query);
         if let Some(response) = protocol::conditional(&cfg, headers, &query, selection.mtime, debug) {
@@ -84,18 +95,11 @@ async fn dispatch(State(service): State<Arc<Service>>, request: Request) -> Resp
     let Ok(permit) = service.workers.clone().acquire_owned().await else {
         return protocol::error(StatusCode::SERVICE_UNAVAILABLE);
     };
-    let app = Arc::clone(&service);
-    let uri = request.uri().clone();
-    let headers = request.headers().clone();
-    let result = tokio::task::spawn_blocking(move || {
-        // 即使客户端提前断开，也等本次计算结束后再释放并发配额。
-        let _permit = permit;
-        app.handle(&uri, &headers)
-    }).await;
+    let result = tokio::task::block_in_place(|| service.handle(request.uri(), request.headers()));
+    drop(permit);
     match result {
-        Ok(Some(response)) => response,
-        Ok(None) => service.php.forward(request).await,
-        Err(_) => protocol::error(StatusCode::INTERNAL_SERVER_ERROR),
+        Some(response) => response,
+        None => service.php.forward(request).await,
     }
 }
 

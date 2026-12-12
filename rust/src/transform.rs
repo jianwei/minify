@@ -1,4 +1,4 @@
-use std::{path::Path, sync::LazyLock};
+use std::{borrow::Cow, path::Path, sync::LazyLock};
 
 use lightningcss::stylesheet::{ParserOptions, PrinterOptions, StyleSheet};
 use oxc_allocator::Allocator;
@@ -30,8 +30,8 @@ static REFERENCES: LazyLock<Regex> = LazyLock::new(|| {
     )
     .expect("固定的 CSS 地址模式")
 });
-static SCHEME: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^[a-zA-Z][a-zA-Z0-9+.-]*:").expect("固定的协议模式"));
+static REFERENCE_START: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i-u:url\(|@import)").expect("固定的 CSS 地址探针"));
 static CONDITIONAL_COMMENT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"/[/*]@(?:cc_on|if|elif|else|end)\b").expect("固定的 JS 条件注释模式")
 });
@@ -133,20 +133,23 @@ fn combine_css<'a>(
     for source in sources {
         let (path, text, skip) = source?;
         let mut css = if debug {
-            number_lines(text, source_name(path))
+            Cow::Owned(number_lines(text, source_name(path)))
         } else if path.is_none() && !cfg.concat_only {
-            trim_php(text).to_owned()
+            Cow::Borrowed(trim_php(text))
+        } else if text.contains("@charset") {
+            CHARSET.replace_all(text, "")
         } else {
-            CHARSET.replace_all(text, "").into_owned()
+            Cow::Borrowed(text)
         };
         if let Some(path) = path.filter(|_| cfg.rewrite_css_uris) {
             // 在打印器重新选择引号或转义前改写，避免把转义后的字符串当作路径。
-            css = rewrite_urls(&css, path, cfg)?;
+            css = rewrite_urls(css, path, cfg)?;
         }
         if !skip && !debug {
-            css = print_css(&css)?;
+            output.push_str(&print_css(&css)?);
+        } else {
+            output.push_str(&css);
         }
-        output.push_str(&css);
     }
     Ok(handle_imports(output, cfg.bubble_css_imports))
 }
@@ -187,11 +190,14 @@ pub(crate) fn public_directory(path: &Path, cfg: &Config) -> Result<String, Stri
     Ok(format!("/{dir}/"))
 }
 
-fn rewrite_urls(css: &str, path: &Path, cfg: &Config) -> Result<String, String> {
+fn rewrite_urls<'a>(css: Cow<'a, str>, path: &Path, cfg: &Config) -> Result<Cow<'a, str>, String> {
+    if !REFERENCE_START.is_match(&css) {
+        return Ok(css);
+    }
     let mut directory = None;
-    let mut rewritten = String::new();
+    let mut rewritten = None;
     let mut from = 0;
-    for captures in REFERENCES.captures_iter(css) {
+    for captures in REFERENCES.captures_iter(&css) {
         let reference = [
             "import_double",
             "import_single",
@@ -209,7 +215,7 @@ fn rewrite_urls(css: &str, path: &Path, cfg: &Config) -> Result<String, String> 
             continue;
         }
         let raw_value = uri.as_str();
-        if raw_value.is_empty() || raw_value.starts_with(['/', '#']) || SCHEME.is_match(raw_value) {
+        if raw_value.is_empty() || raw_value.starts_with(['/', '#']) || has_scheme(raw_value) {
             continue;
         }
         if raw_value.contains('\\') {
@@ -220,33 +226,67 @@ fn rewrite_urls(css: &str, path: &Path, cfg: &Config) -> Result<String, String> 
             None => directory.insert(public_directory(path, cfg)?),
         };
         let value = root_relative(dir, raw_value);
-        rewritten.push_str(&css[from..uri.start()]);
-        if key == "url_bare"
+        let out = rewritten
+            .get_or_insert_with(|| String::with_capacity(css.len().saturating_add(dir.len())));
+        out.push_str(&css[from..uri.start()]);
+        let quote = if key == "url_bare"
             && value.contains(|ch: char| ch.is_ascii_whitespace() || "()'\"".contains(ch))
         {
-            rewritten.push('"');
-            rewritten.push_str(&value.replace('\\', "\\\\").replace('"', "\\\""));
-            rewritten.push('"');
+            out.push('"');
+            Some('"')
         } else if key.ends_with("_double") {
-            rewritten.push_str(&value.replace('\\', "\\\\").replace('"', "\\\""));
+            Some('"')
         } else if key.ends_with("_single") {
-            rewritten.push_str(&value.replace('\\', "\\\\").replace('\'', "\\'"));
+            Some('\'')
         } else {
-            rewritten.push_str(&value);
+            None
+        };
+        if let Some(quote) = quote {
+            push_escaped(out, &value, quote);
+            if key == "url_bare" {
+                out.push(quote);
+            }
+        } else {
+            out.push_str(&value);
         }
         from = uri.end();
     }
-    if from == 0 {
-        return Ok(css.to_owned());
+    if let Some(mut output) = rewritten {
+        output.push_str(&css[from..]);
+        Ok(Cow::Owned(output))
+    } else {
+        Ok(css)
     }
-    rewritten.push_str(&css[from..]);
-    Ok(rewritten)
+}
+
+fn has_scheme(value: &str) -> bool {
+    let mut bytes = value.bytes();
+    if !bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic()) {
+        return false;
+    }
+    bytes.find(|byte| !byte.is_ascii_alphanumeric() && !b"+.-".contains(byte)) == Some(b':')
+}
+
+fn push_escaped(out: &mut String, value: &str, quote: char) {
+    let mut from = 0;
+    for (offset, _) in value.match_indices(['\\', quote]) {
+        out.push_str(&value[from..offset]);
+        out.push('\\');
+        from = offset;
+    }
+    out.push_str(&value[from..]);
 }
 
 fn root_relative(dir: &str, reference: &str) -> String {
     let query = reference.find(['?', '#']).unwrap_or(reference.len());
-    let (reference, suffix) = reference.split_at(query);
-    let joined = format!("{dir}{reference}");
+    let (path, suffix) = reference.split_at(query);
+    let mut joined = String::with_capacity(dir.len().saturating_add(reference.len()));
+    joined.push_str(dir);
+    joined.push_str(path);
+    if !joined.contains("./") {
+        joined.push_str(suffix);
+        return joined;
+    }
     let mut components = Vec::new();
     let mut parts = joined.split('/').peekable();
     while let Some(part) = parts.next() {

@@ -1,4 +1,4 @@
-use crate::{protocol, resolver, Config, Kind};
+use crate::{protocol, resolver, styles::StyleError, Config, Kind};
 use axum::body::Body;
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::Response;
@@ -253,7 +253,7 @@ pub fn serve(
     cfg: &Config,
     uri: &Uri,
     headers: &HeaderMap,
-    generate: impl FnOnce(&resolver::Selection) -> Result<Vec<u8>, String>,
+    generate: impl FnOnce(&resolver::Selection) -> Result<Vec<u8>, StyleError>,
 ) -> Option<Response> {
     if uri.path() == "/min/static" {
         let location = match uri.query().filter(|query| !query.is_empty()) {
@@ -306,7 +306,11 @@ pub fn serve(
                 .unwrap_or_else(|_| plain(StatusCode::BAD_REQUEST, "Bad URL")),
         );
     }
-    let bytes = generate(&selection).ok()?;
+    let bytes = match generate(&selection) {
+        Ok(bytes) => bytes,
+        Err(StyleError::Denied) => return Some(plain(StatusCode::BAD_REQUEST, "Bad URL")),
+        Err(StyleError::Unsupported) => return None,
+    };
     if persist(&cfg.static_dir, &generation, &request.cache_name(), &bytes).is_err() {
         return Some(plain(StatusCode::INTERNAL_SERVER_ERROR, NO_DIRECTORY));
     }

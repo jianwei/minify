@@ -193,7 +193,7 @@ def test_php_api(args, section):
         throw new RuntimeException('PHP 调用兼容验证失败。');
     }
     """
-    repo = str(Path(__file__).resolve().parents[1])
+    repo = str(Path(__file__).resolve().parents[2])
     subprocess.run([args.php_cli, "-r", code, str(args.root), repo, section], check=True, timeout=10)
     print("通过 PHP Minify_getUri、Minify_mtime 和 Minify::combine")
 

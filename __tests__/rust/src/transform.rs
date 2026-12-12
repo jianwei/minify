@@ -137,6 +137,48 @@ fn css_rebases_uppercase_url_functions_and_keeps_text_literals() {
 }
 
 #[test]
+fn compiled_styles_use_each_preprocessor_source_directory_for_references() {
+    let inputs = [
+        source(
+            "/site/styles/less/theme.less",
+            ".less-theme { background: url(../img/less.svg); }",
+            false,
+        ),
+        source(
+            "/site/styles/sass/theme.sass",
+            ".sass-theme { background: URL(img/sass.svg); }",
+            false,
+        ),
+        source(
+            "/site/styles/scss/theme.scss",
+            ".scss-theme { background: url(/img/scss.svg); }",
+            false,
+        ),
+    ];
+    let result = output(&config(), Kind::Css, &inputs, false, false);
+    for expected in [
+        ".less-theme{background:url(/styles/img/less.svg)}",
+        ".sass-theme{background:url(/styles/sass/img/sass.svg)}",
+        ".scss-theme{background:url(/img/scss.svg)}",
+    ] {
+        assert!(result.contains(expected), "{result}");
+    }
+}
+
+#[test]
+fn css_rebases_quoted_imports_with_spaces_and_preserves_reference_suffix() {
+    let inputs = [source(
+        "/site/static/theme.min.css",
+        r#"@IMPORT "light fonts.css?q=a/../b#fragment" print;"#,
+        true,
+    )];
+    assert_eq!(
+        output(&config(), Kind::Css, &inputs, false, false),
+        r#"@IMPORT "/static/light fonts.css?q=a/../b#fragment" print;"#
+    );
+}
+
+#[test]
 fn preminified_css_rebases_urls_and_removes_charset_only() {
     let inputs = [source(
         "/site/static/css/theme.min.css",
