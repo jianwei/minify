@@ -1,6 +1,6 @@
 # PHP 兼容服务
 
-Rust 入口继续接收原 Minify URL。PHP 业务可继续调用原 Composer 库和辅助函数。需要旧运行时的请求通过 Rust 转发到独立的内部 PHP 服务，包含 LESS、SCSS、PHP 自定义配置和启用 Digest 的 Builder 页面。
+Rust 入口继续接收原 Minify URL。PHP 业务可继续调用原 Composer 库和辅助函数。Rust 直接处理普通 LESS、SCSS 和缩进 Sass。需要旧运行时的请求通过 Rust 转发到独立的内部 PHP 服务，包含部分旧式 LESS 语法、PHP 自定义配置和已启用的 Builder 页面。部署和缓存说明见[使用指南](usage.md)。
 
 ## 导出部署配置
 
@@ -19,7 +19,7 @@ php rust/compat/export-config.php /var/www/html > rust/minify.local.json
 `rust/deploy/compat.Dockerfile` 使用 PHP 8.4 Apache 与锁定的 Composer 依赖。HTTP 端口应只在代理所在的内部 Docker 网络访问。Apache 将 `/min` 和 `/min/` 路径交给固定路由，拒绝直接访问文档根中的资源或脚本。URL 参数由原 4.0.2 入口处理。保留相同的文件访问配置，并为 PHP 缓存和启用的静态目录提供写权限。 [Apache AliasMatch](https://httpd.apache.org/docs/2.4/en/mod/mod_alias.html#aliasmatch)
 
 ```sh
-docker build -f rust/deploy/compat.Dockerfile -t minify-php .
+docker build -f rust/deploy/compat.Dockerfile -t minify-php-compat .
 ```
 
 为验证原 PHP 行为，可在隔离环境运行以下回归脚本。该脚本使用 PHP CLI 内置服务器进行功能测试。部署使用上面的 Apache 镜像。

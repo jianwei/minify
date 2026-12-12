@@ -7,6 +7,7 @@ import gzip
 from pathlib import Path
 import re
 import tempfile
+import time
 from urllib.parse import quote, urlsplit
 
 from http_compare import fetch, put
@@ -84,7 +85,20 @@ def test_conditional(endpoint, target, headers):
         assert received["last-modified"] == headers["last-modified"], (target, received)
 
 
-def test_style(endpoint, directory, extension, dependency, variable, entry):
+def wait_for_dependency(endpoint, relative):
+    """仅用于跨主机挂载。通过导入文件自身的时间确认同步，不对被测主样式重试。"""
+    deadline = time.monotonic() + 3
+    while True:
+        status, headers, _ = fetch(endpoint, f"?f={quote(relative)}", method="HEAD")
+        modified = headers.get("last-modified")
+        if status == 200 and modified == formatdate(CHANGED_MTIME, usegmt=True):
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError((relative, "导入文件修改时间未同步", status, modified))
+        time.sleep(0.01)
+
+
+def test_style(endpoint, directory, extension, dependency, variable, entry, *, wait_for_mount):
     root = directory / extension
     style_dir = root / "theme"
     entry_path = style_dir / f"start.{extension}"
@@ -105,6 +119,8 @@ def test_style(endpoint, directory, extension, dependency, variable, entry):
     replacement = import_path.with_name("new-import")
     put(replacement, variable.format(gap=13), CHANGED_MTIME)
     replacement.replace(import_path)
+    if wait_for_mount:
+        wait_for_dependency(endpoint, import_path.relative_to(directory.parent).as_posix())
     changed_request = fetch(
         endpoint,
         f"?{target}",
@@ -120,6 +136,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rust", required=True, help="禁用 PHP 兼容源站的 Rust URL，以 /min/ 结尾")
     parser.add_argument("--root", required=True, type=Path, help="Rust 服务可读取的隔离文档根")
+    parser.add_argument("--wait-for-mount", action="store_true", help="跨主机挂载时先确认导入文件已同步")
     args = parser.parse_args()
     endpoint = urlsplit(args.rust)
     if endpoint.scheme not in ("http", "https") or not endpoint.hostname or not endpoint.path.endswith("/min/") \
@@ -129,7 +146,7 @@ def main():
         directory = Path(work)
         directory.chmod(0o755)
         for style in STYLES:
-            test_style(args.rust, directory, *style)
+            test_style(args.rust, directory, *style, wait_for_mount=args.wait_for_mount)
 
 
 if __name__ == "__main__":
