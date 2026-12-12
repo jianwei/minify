@@ -5,7 +5,6 @@
 #include <fcntl.h>
 #include <limits>
 #include <optional>
-#include <regex>
 #include <string>
 #include <string_view>
 #include <sys/stat.h>
@@ -17,7 +16,6 @@
 namespace minify {
 namespace {
 
-constexpr std::string_view default_min_pattern = R"((?i)[-.]min\.[a-z]+$)";
 
 std::string_view trim_left(std::string_view value, char delimiter) {
     const auto start = value.find_first_not_of(delimiter);
@@ -261,30 +259,14 @@ struct Roots {
     }
 };
 
-std::optional<std::regex> compile_pattern(const Config& cfg) {
-    if (!cfg.no_min_pattern || *cfg.no_min_pattern == default_min_pattern) {
-        return std::nullopt;
-    }
-    auto expression = std::string_view(*cfg.no_min_pattern);
-    auto flags = std::regex::ECMAScript;
-    if (expression.starts_with("(?i)")) {
-        expression.remove_prefix(4);
-        flags |= std::regex::icase;
-    }
-    try {
-        return std::regex(expression.begin(), expression.end(), flags);
-    } catch (const std::regex_error&) {
-        throw ResolveError::BadRequest;
-    }
-}
-
-bool skip_minification(const Config& cfg, const std::optional<std::regex>& pattern, const fs::path& path) {
+bool skip_minification(const Config& cfg, const fs::path& path) {
     if (!cfg.no_min_pattern) {
         return false;
     }
-    const auto name = path.filename().string();
-    if (pattern) {
-        return std::regex_search(name, *pattern);
+    if (*cfg.no_min_pattern != default_min_pattern) {
+        int matched = minify_pattern(cfg.no_min_pattern->c_str(), path.filename().c_str());
+        if (matched < 0) throw ResolveError::BadRequest;
+        return matched != 0;
     }
     auto stem = path.stem().string();
     for (auto& ch : stem) {
@@ -329,7 +311,7 @@ std::optional<std::int64_t> readable_mtime(const fs::path& path) {
 }
 
 std::optional<std::pair<Source, Kind>> checked_source(
-    const Config& cfg, const Roots& roots, Candidate candidate, const std::optional<std::regex>& pattern) {
+    const Config& cfg, const Roots& roots, Candidate candidate) {
     auto& [file, logical] = candidate;
     if (hidden_basename(file) || file.native().find('\0') != std::string::npos) {
         return std::nullopt;
@@ -346,7 +328,7 @@ std::optional<std::pair<Source, Kind>> checked_source(
     if (!mtime) {
         return std::nullopt;
     }
-    const bool skip = skip_minification(cfg, pattern, path);
+    const bool skip = skip_minification(cfg, path);
     const auto time = adjusted_mtime(*mtime, cfg.uploader_hours_behind);
     return std::pair{Source{std::move(path), std::move(logical), skip, time}, *kind};
 }
@@ -407,13 +389,12 @@ Selection resolve(const Config& cfg, std::string_view raw_query, bool static_req
         }
     }
     const Roots roots(cfg);
-    const auto pattern = compile_pattern(cfg);
     auto candidates = select_candidates(cfg, roots, params);
     Selection selection{};
     selection.sources.reserve(candidates.size());
     bool mixed = false;
     for (auto& candidate : candidates) {
-        auto found = checked_source(cfg, roots, std::move(candidate), pattern);
+        auto found = checked_source(cfg, roots, std::move(candidate));
         if (!found) {
             if (selection.missing) {
                 throw ResolveError::BadRequest;

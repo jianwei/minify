@@ -86,6 +86,8 @@ void order_and_minification() {
     require(!bundle.sources[1].skip && bundle.sources[2].skip, "已有压缩文件保留");
     cfg.no_min_pattern = R"((?i)^a[.]js$)";
     require(minify::resolve(cfg, "f=js/a.js").sources[0].skip, "自定义免压缩规则");
+    cfg.no_min_pattern = R"((?i:[-.]min\.[a-z]+)$)";
+    require(minify::resolve(cfg, "f=js/c-MIN.js").sources[0].skip, "内联忽略大小写分组");
     cfg.no_min_pattern.reset();
     require(!minify::resolve(cfg, "f=js/c-MIN.js").sources[0].skip, "关闭免压缩规则");
     cfg.groups_only = true;

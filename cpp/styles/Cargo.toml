@@ -10,4 +10,5 @@ crate-type = ["staticlib"]
 [dependencies]
 minify-service = {path = "../../rust"}
 blake3 = "1"
-
+regex = "1"
+serde_json = "1"

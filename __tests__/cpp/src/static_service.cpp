@@ -149,6 +149,10 @@ void rejects_invalid_params_and_reuses_compatibility_boundary() {
         failed = true;
     }
     require(failed, "保留生成错误供上层处理");
+    httplib::Response denied;
+    minify::serve_static(fixture.config, get("/min/static/123/f=js/a.js"), denied,
+        [](auto&) -> std::string { throw ResolveError::BadRequest; });
+    require(denied.status == 400 && denied.body == "Bad URL", "拒绝静态样式依赖时使用静态错误正文");
     require(fs::is_empty(fixture.config.static_dir / "123"), "生成失败未写入静态文件");
 }
 

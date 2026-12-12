@@ -430,7 +430,14 @@ void serve_static(const Config& cfg, const httplib::Request& request,
         redirect(response, *location, true);
         return;
     }
-    auto bytes = generate(selection);
+    std::string bytes;
+    try {
+        bytes = generate(selection);
+    } catch (ResolveError error) {
+        if (error != ResolveError::BadRequest) throw;
+        plain(response, 400, "Bad URL");
+        return;
+    }
     if (!persist(cfg.static_dir, *generation, parsed->cache_name(), bytes)) {
         plain(response, 500, no_directory);
         return;

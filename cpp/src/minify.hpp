@@ -10,7 +10,10 @@
 #include <thread>
 #include <vector>
 
+extern "C" int minify_pattern(const char* pattern, const char* name);
+
 namespace minify {
+inline constexpr std::string_view default_min_pattern = R"((?i)[-.]min\.[a-z]+$)";
 namespace fs = std::filesystem;
 
 struct Config {
@@ -23,7 +26,7 @@ struct Config {
     std::map<std::string, std::vector<std::string>> groups;
     bool groups_only = false, enable_static = false, enable_builder = false;
     bool builder_auth = true, allow_debug = false, concat_only = false;
-    std::optional<std::string> no_min_pattern = R"((?i)[-.]min\.[a-z]+$)";
+    std::optional<std::string> no_min_pattern{default_min_pattern};
     int64_t uploader_hours_behind = 0;
     bool rewrite_css_uris = true, bubble_css_imports = false;
     int64_t max_age = 1800;

@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import platform
 import statistics
@@ -35,6 +36,8 @@ def parse_args():
     parser.add_argument("--rust-stages", default="/tmp/rust-stages", help="Rust 阶段测量程序")
     parser.add_argument("--cpp-stages", default="/tmp/cpp-stages", help="C++ 阶段测量程序")
     parser.add_argument("--output", type=Path, help="写入原始样本与摘要 JSON 文件")
+    parser.add_argument("--service-pids", nargs=3, type=int, metavar=("PHP", "RUST", "CPP"),
+                        help="同一 Linux PID 命名空间内三个独立服务的进程号，用于统计 CPU 和峰值 RSS")
     args = parser.parse_args()
     endpoints = (args.php, args.rust, args.cpp)
     for endpoint in endpoints:
@@ -63,6 +66,29 @@ def rotated_endpoints(endpoints, round_number):
     order = endpoints if round_number // len(endpoints) % 2 == 0 else endpoints[::-1]
     step = round_number % len(endpoints)
     return order[step:] + order[:step]
+
+
+def process_stats(pids):
+    snapshots = []
+    for pid in pids:
+        proc = Path("/proc") / str(pid)
+        fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+        high_water = next(line for line in (proc / "status").read_text().splitlines()
+                          if line.startswith("VmHWM:"))
+        snapshots.append((fields[19], int(fields[11]) + int(fields[12]), int(high_water.split()[1])))
+    return snapshots
+
+
+def resource_summary(endpoints, initial, final, requests):
+    usage = {}
+    for (engine, _), before, after in zip(endpoints, initial, final):
+        if before[0] != after[0]:
+            raise RuntimeError(f"{engine} 在测量中重启")
+        cpu_ms = 1000 * (after[1] - before[1]) / os.sysconf("SC_CLK_TCK")
+        usage[engine] = {"requests": requests, "cpu_ms": cpu_ms, "peak_rss_kib": after[2]}
+        print(f"{engine} 共 {requests} 个请求，进程 CPU {cpu_ms:.0f} ms，"
+              f"进程启动以来峰值 RSS {after[2] / 1024:.2f} MiB")
+    return usage
 
 
 def percentiles(values):
@@ -120,7 +146,7 @@ def print_stages(results):
     for engine, groups in results["summary"].items():
         for kind, *_ in WORKLOADS:
             data = groups[kind]
-            timing = " | ".join(f"{data[phase]['median']:.3f}" for phase in STAGES)
+            timing = " | ".join(f"{data[phase]['median']:.6f}" for phase in STAGES)
             print(f"| {engine} | {kind} | {timing} | {data['total']['p95']:.3f} | "
                   f"{data['gzip_bytes']} |")
 
@@ -200,6 +226,8 @@ def main():
     print("| 实现 | 资源 | 场景 | 样本数 | 中位数 ms | P95 ms | gzip 中位字节 | gzip 字节范围 |")
     print("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |")
     groups = {}
+    if args.service_pids:
+        initial = process_stats(args.service_pids)
     with tempfile.TemporaryDirectory(prefix="minify-cpp-benchmark-", dir=args.root) as temp:
         root = Path(temp)
         root.chmod(0o755)
@@ -207,6 +235,9 @@ def main():
             fixture = {name: (args.files / name).read_bytes() for name in names}
             groups[kind] = http_samples(endpoints, root, kind, mime, fixture, args.rounds)
     report["http"] = {"samples": groups, "summary": print_and_summarize_http(groups)}
+    if args.service_pids:
+        count = len(WORKLOADS) * (2 * (args.rounds + WARMUPS) + 1)
+        report["resources"] = resource_summary(endpoints, initial, process_stats(args.service_pids), count)
     if args.output:
         args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"\n原始结果和摘要已写入 {args.output}")
