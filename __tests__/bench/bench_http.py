@@ -243,6 +243,7 @@ def collect(args):
     services = build_services(args)
     site = args.site.resolve()
     run_dir = f"bench-{uuid.uuid4().hex[:8]}"
+    fingerprint = environment_fingerprint(services)
     try:
         before = {service.name: cgroup_snapshot(service.container) for service in services}
         started = time.perf_counter()
@@ -271,7 +272,7 @@ def collect(args):
                 "wall_seconds": round(wall_seconds, 3),
                 "js_files": "3 个，约 108 KiB",
                 "css_files": "2 个，约 32 KiB",
-                "fingerprint": environment_fingerprint(services),
+                "fingerprint": fingerprint,
             },
             "services": {service.name: service.url for service in services},
             "results": benchmarks,
