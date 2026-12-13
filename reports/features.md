@@ -1,6 +1,6 @@
 # Minify 三语言功能契约结果
 
-- 测试日期：2026-12-13，macOS ARM64 Docker 环境。
+- 测试日期：2026-12-13，macOS ARM64 Docker 单容器环境。
 - 判定：`NATIVE` 原生实现通过；`FALLBACK` 原生失败但兼容服务通过；`FAIL` 两者均失败；`N/A` 该实现不适用；`PHP-ONLY` 仅 PHP 提供，由独立脚本验证。
 - 范围：56 项 HTTP 契约在 PHP 执行，57 项在 Rust/C++ 执行（含 1 项缩进 Sass 扩展）；6 项 PHP 独有功能由 `__tests__/rust/compat-php.php` 验证。
 - 清单源：`__tests__/contract/features.json`。选择 JSON 是为了让执行器只依赖 Python 标准库。
