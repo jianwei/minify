@@ -1,0 +1,1183 @@
+{
+  "generated_at": "2026-12-13T01:41:36.749761+00:00",
+  "environment": {
+    "platform": "macOS-15.6-arm64-arm-64bit",
+    "python": "3.9.6",
+    "site": "__tests__/fixtures/site"
+  },
+  "features": [
+    {
+      "id": "ROUTE-001",
+      "name": "根入口无参数重定向到站点根",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-002",
+      "name": "显式 index.php 入口重定向",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-003",
+      "name": "无问号路径形式 f",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-004",
+      "name": "无问号路径形式 b、f 与数字版本",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-005",
+      "name": "无问号路径形式分组",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-006",
+      "name": "未知路径返回 404",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-007",
+      "name": "POST 请求沿用查询参数",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "ROUTE-008",
+      "name": "HEAD 请求返回头部且无正文",
+      "category": "路由与参数",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-001",
+      "name": "单个 JS 文件压缩",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-002",
+      "name": "多个 JS 文件按顺序合并压缩",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-003",
+      "name": "CSS 相对地址按原文件位置改写",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-004",
+      "name": "多个 CSS 文件按顺序合并",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-005",
+      "name": "b 参数指定资源基准目录",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-006",
+      "name": "b 参数含父目录时拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-007",
+      "name": "b 参数为空时拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-008",
+      "name": "b 参数含末尾斜杠时拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-009",
+      "name": "重复文件参数拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-010",
+      "name": "混合扩展名拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-011",
+      "name": "文件参数含反斜杠拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-012",
+      "name": "空文件参数拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-013",
+      "name": "单个缺失文件返回 400",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-014",
+      "name": "一个有效文件加一个缺失文件返回提示",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-015",
+      "name": "数组形式文件参数拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-016",
+      "name": "重复 f 参数采用最后一个",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-017",
+      "name": "路径穿越请求拒绝",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-018",
+      "name": "允许目录内的深层文件可访问",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-019",
+      "name": "JS 分组展开",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-020",
+      "name": "CSS 分组展开",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-021",
+      "name": "未知分组返回 400",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-022",
+      "name": "分组内缺失文件返回提示",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-023",
+      "name": "已压缩 JS 文件跳过代码压缩",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-024",
+      "name": "已压缩 CSS 文件跳过代码压缩",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-025",
+      "name": "UTF-8 内容保持完整",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-026",
+      "name": "LESS 编译",
+      "category": "样式预处理",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-027",
+      "name": "SCSS 编译",
+      "category": "样式预处理",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-028",
+      "name": "缩进 Sass 编译",
+      "category": "样式预处理",
+      "note": "PHP 4.0.2 控制器只识别 css、less、scss；缩进 Sass 是 Rust/C++ 扩展能力。",
+      "php": "N/A",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-001",
+      "name": "JS 内容类型",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-002",
+      "name": "CSS 内容类型",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-003",
+      "name": "字符集声明",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-004",
+      "name": "默认缓存时间 max-age=1800",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-005",
+      "name": "数字版本使用一年缓存",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-006",
+      "name": "v 参数使用一年缓存",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-007",
+      "name": "gzip 响应可解压且与原文一致",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-008",
+      "name": "ETag 条件请求返回 304",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-009",
+      "name": "Last-Modified 条件请求返回 304",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "DEBUG-001",
+      "name": "debug 参数保留行号和文件名",
+      "category": "调试",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "BUILDER-001",
+      "name": "Builder 默认关闭提示",
+      "category": "静态与 Builder",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "BUILDER-002",
+      "name": "Builder 目录重定向",
+      "category": "静态与 Builder",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "BUILDER-003",
+      "name": "Builder 静态资源可访问",
+      "category": "静态与 Builder",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "STATIC-001",
+      "name": "静态服务默认关闭提示",
+      "category": "静态与 Builder",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "CACHE-001",
+      "name": "并发相同请求结果一致",
+      "category": "并发与缓存",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "CACHE-002",
+      "name": "热命中正文与首次一致",
+      "category": "并发与缓存",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "CACHE-003",
+      "name": "仅改版本号复用相同正文",
+      "category": "并发与缓存",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "CACHE-004",
+      "name": "文件内容变化后重新生成",
+      "category": "并发与缓存",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-029",
+      "name": "BOM 不出现在压缩结果中",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "FILES-030",
+      "name": "符号链接按目标内容提供",
+      "category": "文件选择与压缩",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "HTTP-010",
+      "name": "x-gzip 请求返回 gzip 响应",
+      "category": "HTTP 语义",
+      "note": "",
+      "php": "PASS",
+      "rust": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      },
+      "cpp": {
+        "result": "NATIVE",
+        "native": "PASS",
+        "compat": "N/A",
+        "detail": ""
+      }
+    },
+    {
+      "id": "PHP-001",
+      "name": "Minify_getUri 生成兼容 URI",
+      "category": "PHP 独有",
+      "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      }
+    },
+    {
+      "id": "PHP-002",
+      "name": "Minify_mtime 返回源文件修改时间",
+      "category": "PHP 独有",
+      "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      }
+    },
+    {
+      "id": "PHP-003",
+      "name": "Minify::combine 直接合并压缩",
+      "category": "PHP 独有",
+      "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
+      }
+    },
+    {
+      "id": "PHP-004",
+      "name": "自定义 PHP 配置与 factories 触发兼容模式",
+      "category": "PHP 独有",
+      "note": "由 __tests__/rust/compat-php.php 验证 compat_only 导出。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 验证 compat_only 导出。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "由 __tests__/rust/compat-php.php 验证 compat_only 导出。"
+      }
+    },
+    {
+      "id": "PHP-005",
+      "name": "Builder 启用后的页面",
+      "category": "PHP 独有",
+      "note": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。"
+      }
+    },
+    {
+      "id": "PHP-006",
+      "name": "静态生成启用后的代际产物",
+      "category": "PHP 独有",
+      "note": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。",
+      "php": "PHP-ONLY",
+      "rust": {
+        "result": "N/A",
+        "detail": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。"
+      },
+      "cpp": {
+        "result": "N/A",
+        "detail": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。"
+      }
+    }
+  ]
+}

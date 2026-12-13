@@ -28,7 +28,7 @@ function fetch(string $address, string $path, ?string $acceptEncoding = null): a
 
 function currentExport(string $root, string $serverDocRoot): array
 {
-    $command = [PHP_BINARY, $root . '/rust/compat/export-config.php', $serverDocRoot];
+    $command = [PHP_BINARY, $root . '/compat/export-config.php', $serverDocRoot];
     $proc = proc_open($command, [1 => ['pipe', 'w']], $pipes);
     verify(is_resource($proc), '无法运行配置导出');
     $json = stream_get_contents($pipes[1]);
@@ -37,7 +37,7 @@ function currentExport(string $root, string $serverDocRoot): array
     return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 }
 
-$root = dirname(__DIR__, 2);
+$phpRoot = getenv('MINIFY_PHP_ROOT') ?: dirname(__DIR__, 2) . '/php';
 $probe = stream_socket_server('tcp://127.0.0.1:0');
 verify(is_resource($probe), '无法为 PHP 测试入口选择端口');
 $address = stream_socket_get_name($probe, false);
@@ -46,16 +46,19 @@ fclose($probe);
 $site = sys_get_temp_dir() . '/minify-compat-' . bin2hex(random_bytes(8));
 mkdir($site, 0700);
 mkdir($site . '/cache', 0700);
-mkdir($site . '/rust/compat', 0700, true);
+mkdir($site . '/compat', 0700);
+mkdir($site . '/js', 0700);
 mkdir($site . '/static', 0700);
-foreach (['bootstrap.php', 'index.php', 'rust/compat/router.php', 'rust/compat/export-config.php'] as $file) {
-    copy($root . '/' . $file, $site . '/' . $file);
+file_put_contents($site . '/js/a.js', "var alpha = [1];\n// api comment\n");
+file_put_contents($site . '/js/b.js', "var beta = [2];\n");
+foreach (['bootstrap.php', 'index.php'] as $file) {
+    copy($phpRoot . '/' . $file, $site . '/' . $file);
 }
-foreach (['static/gen.php', 'static/lib.php'] as $file) {
-    copy($root . '/' . $file, $site . '/' . $file);
+foreach (['compat/router.php', 'compat/export-config.php', 'static/gen.php', 'static/lib.php'] as $file) {
+    copy($phpRoot . '/' . $file, $site . '/' . $file);
 }
 foreach (['builder', 'vendor', 'lib'] as $directory) {
-    symlink($root . '/' . $directory, $site . '/' . $directory);
+    symlink($phpRoot . '/' . $directory, $site . '/' . $directory);
 }
 file_put_contents($site . '/groupsConfig.php', "<?php return ['styles' => ['//sample.less']];\n");
 file_put_contents($site . '/sample.less', "@accent: #fff;\na { color: @accent; }\n");
@@ -76,7 +79,7 @@ try {
     verify(currentExport($site, $site)['compat_only'] === true, '漏报 PHP 分组对象');
     file_put_contents($site . '/groupsConfig.php', "<?php return ['styles' => ['//sample.less']];\n");
 
-    $command = [PHP_BINARY, '-d', 'display_errors=Off', '-S', $address, '-t', $site, $site . '/rust/compat/router.php'];
+    $command = [PHP_BINARY, '-d', 'display_errors=Off', '-S', $address, '-t', $site, $site . '/compat/router.php'];
     $proc = proc_open($command, [1 => ['file', '/dev/null', 'a'], 2 => ['pipe', 'w']], $pipes);
     verify(is_resource($proc), '无法启动 PHP 测试入口');
     stream_set_timeout($pipes[2], 5);
@@ -91,7 +94,17 @@ try {
     verify(gzdecode($legacy['body']) === $query['body'], '路径式 URL 的 gzip 结果不一致');
     verify(in_array('Content-Encoding: gzip', $legacy['headers'], true), '路径式 URL 缺少 gzip 响应头');
     verify(in_array('Cache-Control: max-age=31536000', $legacy['headers'], true), '数字版本缓存时间不一致');
-    require_once $root . '/vendor/autoload.php';
+    require_once $phpRoot . '/vendor/autoload.php';
+    $_SERVER['DOCUMENT_ROOT'] = $site;
+    $_SERVER['REQUEST_URI'] = '/';
+    $_SERVER['REQUEST_TIME'] = time();
+    require_once $phpRoot . '/utils.php';
+    $uri = Minify_getUri('js', ['rewriteWorks' => false]);
+    verify(str_contains($uri, '/min/?g=js') && str_contains($uri, '&amp;'), 'Minify_getUri 分组 URI 不一致');
+    $files = ['//js/a.js'];
+    verify(Minify_mtime($files) === filemtime($site . '/js/a.js'), 'Minify_mtime 结果不一致');
+    $combined = (require $phpRoot . '/bootstrap.php')->minify->combine($files);
+    verify(str_contains($combined, 'alpha') && !str_contains($combined, 'api comment'), 'Minify::combine 结果不一致');
     mkdir($site . '/allow');
     mkdir($site . '/allow-copy');
     file_put_contents($site . '/allow/source.js', 'window.example = true;');

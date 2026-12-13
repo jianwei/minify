@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use JSMin\JSMin;
 
-require dirname(__DIR__, 2) . '/vendor/autoload.php';
+require dirname(__DIR__, 2) . '/php/vendor/autoload.php';
 
 const WARMUP_ROUNDS = 10;
 const GZIP_LEVEL = 9;

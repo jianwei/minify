@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "site": "site",
+  "features": [
+    {
+      "id": "OPT-001",
+      "name": "启用 Builder 后返回 Builder 页面",
+      "category": "PHP 独有回退",
+      "request": {"path": "/min/builder/"},
+      "expect": {"status": 200, "body_contains": ["Minify URI Builder"]},
+      "applies": {"php": "native", "rust": "fallback", "cpp": "fallback"}
+    },
+    {
+      "id": "OPT-002",
+      "name": "启用静态生成后返回代际重定向",
+      "category": "PHP 独有回退",
+      "request": {"path": "/min/static/0/f=js/a.js&z=.js"},
+      "expect": {"status": 301, "header_contains": {"location": "/min/static/"}},
+      "applies": {"php": "native", "rust": "fallback", "cpp": "fallback"}
+    }
+  ]
+}

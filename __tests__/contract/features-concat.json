@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "site": "site",
+  "features": [
+    {
+      "id": "CONCAT-001",
+      "name": "仅合并模式保留注释和空白",
+      "category": "压缩行为",
+      "request": {"path": "/min/?f=js/a.js"},
+      "expect": {"status": 200, "body_contains": ["remove this comment", "function add", "return left + right"]},
+      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+    }
+  ]
+}
