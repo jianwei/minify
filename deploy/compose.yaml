@@ -1,133 +1,29 @@
 name: minify
 
-x-tcp-healthcheck: &tcp-healthcheck
-  test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
-  interval: 5s
-  timeout: 3s
-  retries: 20
-
 services:
-  minify-php:
-    image: minify-php
-    build:
-      context: ../php
-      dockerfile: Dockerfile
-    ports:
-      - "127.0.0.1:${MINIFY_PHP_PORT:-8091}:80"
-    volumes:
-      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - ${MINIFY_PHP_CONFIG:-../php/config.php}:/app/config.php:ro
-      - ${MINIFY_GROUPS:-../php/groupsConfig.php}:/app/groupsConfig.php:ro
-      - static:/app/static
-      - php-cache:/opt/tuniu/minify_cache
-    healthcheck:
-      test: ["CMD", "php", "-r", "exit(fsockopen('127.0.0.1', 80) !== false ? 0 : 1);"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  minify-compat:
-    image: minify-php
-    build:
-      context: ../php
-      dockerfile: Dockerfile
-    command:
-      - sh
-      - -ec
-      - |
-        php /app/compat/export-config.php /var/www/html > /run/minify/config.tmp
-        mv /run/minify/config.tmp /run/minify/config.json
-        exec apache2-foreground
-    volumes:
-      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - ${MINIFY_PHP_CONFIG:-../php/config.php}:/app/config.php:ro
-      - ${MINIFY_GROUPS:-../php/groupsConfig.php}:/app/groupsConfig.php:ro
-      - config:/run/minify
-      - static:/app/static
-      - php-cache:/opt/tuniu/minify_cache
-    healthcheck:
-      test: ["CMD", "php", "-r", "exit(is_file('/run/minify/config.json') && fsockopen('127.0.0.1', 80) !== false ? 0 : 1);"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  minify-rust:
-    image: minify-rust
-    build:
-      context: ../rust
-      dockerfile: Dockerfile
-    depends_on:
-      minify-compat:
-        condition: service_healthy
-    environment:
-      MINIFY_CONFIG: /run/minify/config.json
-      MINIFY_PHP_ORIGIN: http://minify-compat
-    ports:
-      - "127.0.0.1:${MINIFY_PORT:-8080}:8080"
-    volumes:
-      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - config:/run/minify:ro
-      - static:/app/static
-      - rust-cache:/opt/tuniu/minify_cache
-    healthcheck: *tcp-healthcheck
-
-  minify-rust-native:
-    image: minify-rust
-    depends_on:
-      minify-compat:
-        condition: service_healthy
-    environment:
-      MINIFY_CONFIG: /run/minify/config.json
-    ports:
-      - "127.0.0.1:${MINIFY_RUST_NATIVE_PORT:-8180}:8080"
-    volumes:
-      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - config:/run/minify:ro
-      - static:/app/static
-      - rust-native-cache:/opt/tuniu/minify_cache
-    healthcheck: *tcp-healthcheck
-
-  minify-cpp:
-    image: minify-cpp
+  minify-all:
+    image: minify-all
     build:
       context: ..
-      dockerfile: cpp/Dockerfile
-    depends_on:
-      minify-compat:
-        condition: service_healthy
-    environment:
-      MINIFY_CONFIG: /run/minify/config.json
-      MINIFY_PHP_ORIGIN: http://minify-compat
+      dockerfile: deploy/Dockerfile
     ports:
-      - "127.0.0.1:${MINIFY_CPP_PORT:-8082}:8080"
+      - "127.0.0.1:${MINIFY_PHP_PORT:-8091}:8091"
+      - "127.0.0.1:${MINIFY_PORT:-8080}:8080"
+      - "127.0.0.1:${MINIFY_RUST_NATIVE_PORT:-8180}:8180"
+      - "127.0.0.1:${MINIFY_CPP_PORT:-8082}:8082"
+      - "127.0.0.1:${MINIFY_CPP_NATIVE_PORT:-8182}:8182"
     volumes:
       - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - config:/run/minify:ro
+      - ${MINIFY_PHP_CONFIG:-../php/config.php}:/app/config.php:ro
+      - ${MINIFY_GROUPS:-../php/groupsConfig.php}:/app/groupsConfig.php:ro
       - static:/app/static
-      - cpp-cache:/opt/tuniu/minify_cache
-    healthcheck: *tcp-healthcheck
-
-  minify-cpp-native:
-    image: minify-cpp
-    depends_on:
-      minify-compat:
-        condition: service_healthy
-    environment:
-      MINIFY_CONFIG: /run/minify/config.json
-    ports:
-      - "127.0.0.1:${MINIFY_CPP_NATIVE_PORT:-8182}:8080"
-    volumes:
-      - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
-      - config:/run/minify:ro
-      - static:/app/static
-      - cpp-native-cache:/opt/tuniu/minify_cache
-    healthcheck: *tcp-healthcheck
+      - cache:/opt/tuniu/minify_cache
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'for p in 8091 8080 8082; do exec 3<>/dev/tcp/127.0.0.1/$$p || exit 1; done'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
-  config:
   static:
-  php-cache:
-  rust-cache:
-  rust-native-cache:
-  cpp-cache:
-  cpp-native-cache:
+  cache:

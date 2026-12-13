@@ -82,8 +82,11 @@ minify/
 │   ├── docs/
 │   └── Dockerfile
 ├── deploy/
-│   ├── compose.yaml       # 唯一编排入口
-│   └── nginx.conf         # 反向代理示例
+│   ├── Dockerfile        # 单容器多服务镜像
+│   ├── compose.yaml      # 唯一编排入口
+│   ├── supervisord.conf  # 进程管理
+│   ├── entrypoint.sh     # 导出配置并启动 Supervisor
+│   └── nginx.conf        # 反向代理示例
 ├── __tests__/
 │   ├── contract/          # features.json、features-options.json、run_contract.py
 │   ├── fixtures/site/     # 提交的小型站点资源
@@ -121,16 +124,17 @@ minify/
 
 ### 4. 部署
 
-- `deploy/compose.yaml` 定义 `minify-php:8091`、`minify-rust:8080`、`minify-cpp:8082`、内部 `minify-compat`，以及用于契约分类的 `minify-rust-native:8180`、`minify-cpp-native:8182`。
-- PHP 镜像基于 `php:8.4-apache`，安装 Composer 依赖；`DocumentRoot` 为只读站点，`/min` 路由到 `php/compat/router.php`。
-- 站点共享只读挂载；三端缓存卷隔离；健康检查使用 PHP 端口探测和 Rust/C++ 的 TCP 端口探测。
-- 保留 Nginx 接入示例 `deploy/nginx.conf`，更新为新的镜像与路径。
+- `deploy/compose.yaml` 只定义一个 `minify-all` 容器，镜像由 `deploy/Dockerfile` 构建。
+- 容器内由 Supervisor 启动 PHP Apache `8091`、Rust 兼容 `8080`、Rust 原生 `8180`、C++ 兼容 `8082`、C++ 原生 `8182`。
+- 启动脚本先用 PHP 导出 `config.json`，并设置 Rust/C++ 的独立缓存子目录；PHP 继续使用原缓存路径。
+- 站点共享只读挂载；静态目录共享；健康检查探测 PHP、Rust 兼容、C++ 兼容三个必要端口。
+- 启用 Builder 或 `compat_only` 时原生实例退出，由兼容实例处理；保留 Nginx 接入示例 `deploy/nginx.conf`。
 
 ### 5. 性能
 
 - `__tests__/bench/` 以 HTTP 端到端为主，测量冷生成、热命中、仅改版本、32 路并发和产物体积；按轮换顺序请求、新建 TCP、预热。计算阶段数据保留在 `reports/history/` 的旧报告中。
 - 输出带环境指纹（OS、CPU、Docker、镜像、PHP 版本、git commit）的 `performance.json`。
-- 由脚本生成 `performance.md`，包含中位数/P95、冷/热、并发、CPU/RSS、产物体积、结论与局限。
+- 由脚本生成 `performance.md`，包含中位数/P95、冷/热、并发、产物体积、结论与局限。单容器模式下 CPU 与内存由三端共享，报告不按服务拆分资源。
 - 旧报告归档 `reports/history/`。
 
 ### 6. 实施与提交顺序

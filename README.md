@@ -9,7 +9,7 @@ minify/
 ├── php/            # PHP 4.0.2 源码、配置、Builder、静态生成与兼容路由
 ├── rust/           # Rust HTTP 服务
 ├── cpp/            # C++20 HTTP 服务（复用 cpp/styles 的样式编译库）
-├── deploy/         # 统一 Compose、Nginx 接入示例
+├── deploy/         # 单容器镜像、Supervisor/Compose、Nginx 接入示例
 ├── __tests__/
 │   ├── contract/   # 功能清单 features.json 与三端黑盒契约执行器
 │   ├── fixtures/   # 契约站点与测试配置
@@ -26,12 +26,14 @@ minify/
 
 ## 快速开始
 
-只需要 Docker；镜像内会安装 Composer 依赖并编译 Rust、C++。
+只需要 Docker；镜像内会安装 Composer 依赖并编译 Rust、C++，最终由 Supervisor 在一个容器内启动所有服务。
 
 ```sh
 export MINIFY_SITE=/path/to/webroot
 docker compose -f deploy/compose.yaml up -d --build --wait
 ```
+
+所有服务运行在同一个 `minify-all` 容器中，使用不同端口：
 
 | 服务 | 地址 | 说明 |
 | --- | --- | --- |
@@ -41,7 +43,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 | C++ | http://127.0.0.1:8082/min/ | 兼容模式，可回退 PHP |
 | C++ 原生 | http://127.0.0.1:8182/min/ | 不配置 PHP 回退，用于契约分类 |
 
-端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_RUST_NATIVE_PORT`、`MINIFY_CPP_PORT`、`MINIFY_CPP_NATIVE_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载，三个实现各自使用独立缓存卷。
+端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_RUST_NATIVE_PORT`、`MINIFY_CPP_PORT`、`MINIFY_CPP_NATIVE_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载；PHP、Rust、C++ 在同一缓存卷下使用各自子目录。启用 Builder 或 `compat_only` 配置时，原生实例会退出，由兼容实例负责处理，这是预期行为。
 
 ## 功能契约测试
 
@@ -67,8 +69,8 @@ python3 -I __tests__/contract/run_contract.py \
 PHP 独有能力的回归，包括 `Minify_getUri`、`Minify_mtime`、`Minify::combine` 和 `compat_only` 导出：
 
 ```sh
-docker compose -f deploy/compose.yaml cp __tests__/rust/compat-php.php minify-php:/tmp/compat-php.php
-docker compose -f deploy/compose.yaml exec -T -e MINIFY_PHP_ROOT=/app minify-php php /tmp/compat-php.php
+docker compose -f deploy/compose.yaml cp __tests__/rust/compat-php.php minify-all:/tmp/compat-php.php
+docker compose -f deploy/compose.yaml exec -T -e MINIFY_PHP_ROOT=/app minify-all php /tmp/compat-php.php
 ```
 
 只测单个实现时，只传对应的地址即可。例如：
@@ -93,13 +95,15 @@ python3 -I __tests__/contract/run_contract.py --site "$MINIFY_SITE" \
 ```sh
 python3 -I __tests__/bench/bench_http.py \
   --site "$MINIFY_SITE" \
-  --php http://127.0.0.1:8091 --php-container minify-minify-php-1 \
-  --rust http://127.0.0.1:8180 --rust-container minify-minify-rust-native-1 \
-  --cpp http://127.0.0.1:8182 --cpp-container minify-minify-cpp-native-1 \
+  --php http://127.0.0.1:8091 \
+  --rust http://127.0.0.1:8180 \
+  --cpp http://127.0.0.1:8182 \
   --rounds 30 --warmup 3 --concurrency 32 \
   --output reports/performance.json \
   --markdown reports/performance.md
 ```
+
+单容器模式下三端共享容器 CPU 与内存，基准不按服务拆分 cgroup 资源，`performance.md` 不包含资源表。
 
 2026-12-13 在 macOS ARM64 Docker 环境的结果摘要（中位毫秒）：
 
@@ -112,6 +116,7 @@ Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.11，CSS 冷生成约为 0.61/0.3
 
 ## 单独构建与测试
 
+- 单容器：`docker build -f deploy/Dockerfile -t minify-all .`
 - PHP：`docker build -f php/Dockerfile -t minify-php php`
 - Rust：`docker build -f rust/Dockerfile -t minify-rust rust`
 - C++：`docker build -f cpp/Dockerfile -t minify-cpp .`

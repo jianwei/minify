@@ -18,7 +18,7 @@ docker compose -f deploy/compose.yaml ps
 | Rust | http://127.0.0.1:8080/min/ | `MINIFY_PORT` |
 | PHP 4.0.2 | http://127.0.0.1:8091/min/ | `MINIFY_PHP_PORT` |
 
-只启动 C++ 和它的 PHP 兼容服务，可在 `up -d --build` 后面加 `minify-cpp`。停止当前对照环境使用 `docker compose -f deploy/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让两个常驻进程重新载入。
+单容器同时启动 PHP、Rust、C++ 与兼容服务。停止当前环境使用 `docker compose -f deploy/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让常驻进程重新载入。
 
 生产接入时保留浏览器使用的原域名、路径和原始查询串，让现有反向代理将 `/min` 与 `/min/` 下的请求转发给 C++。不要丢弃重复参数、末尾数字版本号或重写路径中的百分号编码。未指定文件或分组时，默认配置会重定向到 `/`。可使用真实文件验证接口，下面示例使用性能报告的样本布局。
 

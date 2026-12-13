@@ -4,7 +4,7 @@ Rust 工程放在 `rust/`。只复制该目录即可构建独立 HTTP 服务。�
 
 ## 接入原站点
 
-现有页面的地址和参数无需改动。把 [Nginx 配置片段](../../deploy/nginx.conf) 中的两条 location 合并进现有 server，保持 `proxy_pass` 后不带 URI，不额外解码或重排参数。示例监听主机回环端口 8080。Nginx 也在容器时，将地址换成同一网络上的 `http://minify-rust:8080`。保持原始 Host 和 Accept-Encoding，避免再次压缩已编码的响应。
+现有页面的地址和参数无需改动。把 [Nginx 配置片段](../../deploy/nginx.conf) 中的两条 location 合并进现有 server，保持 `proxy_pass` 后不带 URI，不额外解码或重排参数。示例监听主机回环端口 8080。Nginx 也在容器时，将地址换成同一网络上的 `http://minify-all:8080`。保持原始 Host 和 Accept-Encoding，避免再次压缩已编码的响应。
 
 | 现有用法 | 处理方式 |
 | --- | --- |
@@ -24,11 +24,11 @@ Rust 工程放在 `rust/`。只复制该目录即可构建独立 HTTP 服务。�
 
 ```sh
 export MINIFY_SITE=/path/to/webroot
-docker compose -f deploy/compose.yaml up -d --build --wait minify-rust
+docker compose -f deploy/compose.yaml up -d --build --wait
 docker compose -f deploy/compose.yaml ps
 ```
 
-Compose 启动内部 PHP 兼容服务，导出 JSON 后启动 Rust，默认只发布 `127.0.0.1:8080`。`MINIFY_PORT` 可调整宿主机端口。修改配置或分组后用 `docker compose -f deploy/compose.yaml up -d --build --force-recreate --wait minify-rust` 重新导出并重启。仅修改 JS、CSS、LESS、Sass 文件无需重启。
+Compose 在一个容器内同时启动 PHP、Rust、C++ 与兼容服务，发布 `8091`、`8080`、`8180`、`8082`、`8182`。`MINIFY_PORT` 可调整 Rust 兼容实例的宿主机端口。修改配置或分组后用 `docker compose -f deploy/compose.yaml up -d --build --force-recreate --wait` 重新导出并重启。仅修改 JS、CSS、LESS、Sass 文件无需重启。
 
 - PHP 继续处理已启用的 Builder、PHP 回调、依赖 PHP 的特殊配置，以及 Rust 无法安全转换的部分旧脚本和旧 LESS 语法。原生支持普通 LESS、SCSS、缩进 Sass 及本地静态导入，检查导入文件的路径和变更。LESS 变量导入、data-uri 和 image-* 等需可信 PHP 回退，插件和明确越界的访问拒绝处理。`.sass` 是额外支持的原生扩展，原 PHP 控制器只识别 `.scss` 与 `.less`。
 - Compose 的 `static` 卷由两端共享，空卷不会自动包含线上旧产物。上线前将现有静态目录中的数字代际子目录完整导入卷，保留读写权限。旧 PHP 文件缓存与 Rust 生成缓存分开。不要随意移除持久卷。
