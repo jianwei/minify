@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// PHP 兼容服务的路由表只接受 Minify 原有入口。
+// PHP 入口路由表只接受 Minify 原有入口。
 $root = dirname(__DIR__);
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 [$path] = explode('?', $requestUri, 2);
