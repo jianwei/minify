@@ -7,9 +7,9 @@
 
 1. 仓库按严格三目录重组：`php/`、`rust/`、`cpp/`。PHP 4.0.2 源码从根目录整体迁入 `php/`，根目录只保留跨语言资产。
 2. 以 PHP 的 HTTP 对外行为作为功能基准，编写完整功能清单；Rust、C++ 用同一清单逐项验证。
-3. 功能清单分 A、B 两类：A 类为三端应原生支持的能力；B 类为 PHP 独有（Composer 库 API、自定义配置对象、Builder 写操作），Rust/C++ 允许回退到 PHP 兼容服务并明确标注。
-4. 新增统一黑盒契约套件，以 `features.json` 编号驱动，对三端输出 `NATIVE / FALLBACK / FAIL / N/A` 矩阵。
-5. `deploy/compose.yaml` 在本机 Docker 中并行启动 PHP、Rust、C++ 及内部 PHP 兼容服务，共享同一只读站点资源。
+3. 功能清单分 A、B 两类：A 类为三端原生支持的能力；B 类为 PHP 独有（Composer 库 API、自定义配置对象、Builder 写操作），Rust/C++ 不提供回退。
+4. 新增统一黑盒契约套件，以 `features.json` 编号驱动，对三端输出 `NATIVE / FAIL / N/A` 矩阵。
+5. `deploy/compose.yaml` 在本机 Docker 的单个容器中启动 PHP、Rust、C++，共享同一只读站点资源。
 6. 在同一环境重跑性能，产出计算阶段、HTTP 冷/热、并发、CPU/峰值内存和产物体积的完整报告。
 7. 保留现有提交历史，按阶段分批提交，最终推送到 `https://github.com/jianwei/minify.git` 的 `main` 分支（远端为空仓库）。
 
@@ -17,9 +17,9 @@
 
 - 功能基线为仓库内 Minify 4.0.2 与现有 `config.php`、`groupsConfig.php`，不引入上游新增特性。
 - 本机没有 php、composer、cargo、cmake，所有构建、功能测试与性能数据均在 Linux Docker 容器内产生。
-- 性能数据代表 macOS ARM64 + Docker 环境，不代表线上 PHP-FPM/Apache 多进程。
+- 性能数据代表 macOS ARM64 + Docker 单容器环境，不代表线上多进程部署。
 - 契约测试使用仓库内提交的小型 fixtures；大基准样本运行时生成，不入库。
-- PHP 服务在镜像内安装 Composer 依赖，以独立容器形态提供；不要求旧根目录路径兼容。
+- PHP 服务在镜像内安装 Composer 依赖，以单容器形态提供；不要求旧根目录路径兼容。
 - 性能目标为可重复测量并给出结论，不承诺固定倍数 SLA；功能目标为清单项全部有明确结果，无静默跳过。
 - 推送需要仓库 `jianwei/minify` 的写权限；若终端无法交互认证，停在推送前并给出命令。
 
@@ -42,14 +42,14 @@
 | 决策 | 备选 | 结论与理由 |
 | --- | --- | --- |
 | 目录结构 | 保留 PHP 在根目录；三目录 + 兼容入口 | 采用严格三目录。结构清晰，符合“三个独立目录”要求，彻底消除语言混杂。 |
-| 功能清单口径 | 仅三端原生核心；全量等价含库 API | 采用 HTTP 全量 + 回退标注。既覆盖 PHP 真实能力，又尊重现有服务边界。 |
+| 功能清单口径 | 仅三端原生核心；全量等价含库 API | 采用 HTTP 全量 + PHP 独有标注。既覆盖 PHP 真实能力，又明确 Rust/C++ 边界。 |
 | 实施路线 | 最小改动扩展现有脚本；方案 A + CI | 采用契约驱动、分层落地。三端口径统一，可机器汇总；CI 超出本次范围。 |
 | 部署环境 | Compose + 生产接入模拟；真实服务器 | 采用本机 Docker 三端并行。无需外部凭证，能完成真实功能与性能验证。 |
 | 测试组织 | 沿用现有脚本；上游 PHPUnit + 适配 | 采用统一黑盒契约套件，保留现有单元测试。跨实现输出不能逐字节比较，黑盒断言更稳。 |
-| 回退判定 | 通过响应特征猜测；人工标注 | 采用原生轮与兼容轮两轮对比：原生通过为 `NATIVE`，仅兼容轮通过为 `FALLBACK`。客观可复现。 |
+| 回退判定 | 保留兼容回退；不提供回退 | 采用不回退方案。Rust/C++ 只运行原生服务，PHP 独有能力仅由 PHP 提供。 |
 | 性能报告 | 保留旧数据补缺；仅整理旧数据 | 采用同环境重跑并统一成一份 Markdown + JSON；旧报告归档到 `reports/history/`。 |
 | 提交方式 | 最后单次推送；重建单次提交 | 保留历史、分批提交推送。可追溯，远端为空仓库可直接推。 |
-| PHP 兼容代码归属 | 留在 `rust/compat/`；迁到 `php/compat/` | 迁到 `php/compat/`。router 与 export-config 均为 PHP 代码，归入 PHP 目录符合三目录边界。 |
+| PHP 路由与导出代码归属 | 留在 `rust/compat/`；迁到 `php/compat/` | 迁到 `php/compat/`。router 与 export-config 均为 PHP 代码，归入 PHP 目录符合三目录边界。 |
 | Compose 归属 | 各语言各自维护；统一 `deploy/compose.yaml` | 统一为 `deploy/compose.yaml`，各语言目录仅保留 Dockerfile。避免路径四处漂移。 |
 | 功能清单格式 | YAML；JSON | 采用 JSON。YAML 需要额外依赖，JSON 可被 Python 标准库直接解析，清单可读性由 `reports/features.md` 补足。 |
 
@@ -71,7 +71,7 @@ minify/
 │   ├── index.php / utils.php
 │   ├── lib/ builder/ static/
 │   ├── compat/            # router.php、export-config.php
-│   ├── deploy/            # Apache 虚拟主机与 php.ini
+│   ├── deploy/            # Nginx、PHP-FPM 与 php.ini
 │   └── Dockerfile
 ├── rust/
 │   ├── src/ Cargo.toml Cargo.lock
@@ -114,21 +114,21 @@ minify/
 8. 安全与缓存：目录穿越、符号链接、非法分组、并发同键、磁盘/内存缓存、mtime 失效。
 9. PHP 库 API：`Minify::combine`、`Minify_getUri`、`Minify_mtime` 等（PHP-only）。
 
-### 3. 断言与回退判定
+### 3. 断言与结果判定
 
 - 跨实现不断言逐字节相等；断言状态码、头部、gzip 可解压、注释/空白去除、顺序、URL 改写、ETag/304 行为。
 - 仅对原样合并、免压缩场景断言精确正文。
 - JS 产物用 Node 做语法检查；CSS 断言地址改写、规则顺序和注释去除。
-- Rust/C++ 各跑原生轮（无 `MINIFY_PHP_ORIGIN`）与兼容轮：原生通过 `NATIVE`；仅兼容轮通过 `FALLBACK`；均失败 `FAIL`；清单不适用 `N/A`。
+- Rust/C++ 只跑原生服务：通过 `NATIVE`；失败 `FAIL`；清单不适用 `N/A`。
 - 执行器 `run_contract.py` 仅用 Python 标准库，输出 `features.json` 与 Markdown 矩阵。
 
 ### 4. 部署
 
 - `deploy/compose.yaml` 只定义一个 `minify-all` 容器，镜像由 `deploy/Dockerfile` 构建。
-- 容器内由 Supervisor 启动 PHP Apache `8091`、Rust 兼容 `8080`、Rust 原生 `8180`、C++ 兼容 `8082`、C++ 原生 `8182`。
+- 容器内由 Supervisor 启动 Nginx/PHP-FPM `8091`、Rust `8080`、C++ `8082`。
 - 启动脚本先用 PHP 导出 `config.json`，并设置 Rust/C++ 的独立缓存子目录；PHP 继续使用原缓存路径。
-- 站点共享只读挂载；静态目录共享；健康检查探测 PHP、Rust 兼容、C++ 兼容三个必要端口。
-- 启用 Builder 或 `compat_only` 时原生实例退出，由兼容实例处理；保留 Nginx 接入示例 `deploy/nginx.conf`。
+- 站点共享只读挂载；静态目录共享；健康检查探测 PHP、Rust、C++ 三个端口。
+- 启用 Builder 或 `compat_only` 时 Rust/C++ 退出，PHP 继续服务；保留 Nginx 接入示例 `deploy/nginx.conf`。
 
 ### 5. 性能
 
@@ -149,6 +149,6 @@ minify/
 ## 风险与应对
 
 - **跨实现输出差异**：分层断言，避免逐字节比较导致误报。
-- **原生能力缺口**：以“修复可修项 + 明确回退标记”收口，不扩大范围重写 Builder/库 API。
+- **原生能力缺口**：以“修复可修项 + 明确 PHP 独有标注”收口，不扩大范围重写 Builder/库 API。
 - **构建环境差异**：所有数据在 Docker 内产生，报告标注环境，不做线上外推。
 - **推送认证**：若无法非交互认证，完成本地全部工作后由用户执行推送。

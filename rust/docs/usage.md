@@ -1,6 +1,6 @@
 # Rust Minify 使用指南
 
-Rust 工程放在 `rust/`。只复制该目录即可构建独立 HTTP 服务。完整兼容模式还需 `php/` 下的 PHP 4.0.2、原业务配置和资源目录。以下命令从仓库根目录执行。另见[兼容服务](compat.md)、[性能对比和复测](../../reports/performance.md)及[设计记录](rust-design.md)。
+Rust 工程放在 `rust/`。只复制该目录即可构建独立 HTTP 服务。单容器部署会同时启动 PHP、Rust、C++。以下命令从仓库根目录执行。另见[性能对比和复测](../../reports/performance.md)及[设计记录](rust-design.md)。
 
 ## 接入原站点
 
@@ -18,9 +18,9 @@ Rust 工程放在 `rust/`。只复制该目录即可构建独立 HTTP 服务。�
 
 直接使用 `f=` 列出多个文件时，扩展名须一致。分组可包含多种样式源。原配置默认关闭调试，开启后支持 `&debug` 和 `minifyDebug` Cookie。调试请求跳过生成缓存，保留行号和文件名，省略主机绝对路径。
 
-## 完整兼容模式
+## 单容器部署
 
-`MINIFY_SITE` 指向原站点的文档根，里面应当能找到 URL 对应的资源。保持只读挂载，资源由可信发布系统管理。Builder 启用时确保站点的 `min/builder/` 下也有原脚本，以便页面用 `?f=min/builder/_index.js` 加载资源。Compose 默认读取 `php/config.php` 与 `php/groupsConfig.php`。如果线上使用独立的配置文件，另设 `MINIFY_PHP_CONFIG` 与 `MINIFY_GROUPS` 为这两个文件在宿主机上的绝对路径。自定义 PHP 类、其他目录映射和符号链接目标需在相应容器内提供。
+`MINIFY_SITE` 指向原站点的文档根，里面应当能找到 URL 对应的资源。保持只读挂载，资源由可信发布系统管理。Compose 默认读取 `php/config.php` 与 `php/groupsConfig.php`。如果线上使用独立的配置文件，另设 `MINIFY_PHP_CONFIG` 与 `MINIFY_GROUPS` 为这两个文件在宿主机上的绝对路径。
 
 ```sh
 export MINIFY_SITE=/path/to/webroot
@@ -28,15 +28,15 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 docker compose -f deploy/compose.yaml ps
 ```
 
-Compose 在一个容器内同时启动 PHP、Rust、C++ 与兼容服务，发布 `8091`、`8080`、`8180`、`8082`、`8182`。`MINIFY_PORT` 可调整 Rust 兼容实例的宿主机端口。修改配置或分组后用 `docker compose -f deploy/compose.yaml up -d --build --force-recreate --wait` 重新导出并重启。仅修改 JS、CSS、LESS、Sass 文件无需重启。
+单容器同时启动 PHP、Rust、C++，分别发布 `8091`、`8080`、`8082`。`MINIFY_PORT` 可调整 Rust 的宿主机端口。修改配置或分组后用 `docker compose -f deploy/compose.yaml up -d --build --force-recreate --wait` 重新导出并重启。仅修改 JS、CSS、LESS、Sass 文件无需重启。
 
-- PHP 继续处理已启用的 Builder、PHP 回调、依赖 PHP 的特殊配置，以及 Rust 无法安全转换的部分旧脚本和旧 LESS 语法。原生支持普通 LESS、SCSS、缩进 Sass 及本地静态导入，检查导入文件的路径和变更。LESS 变量导入、data-uri 和 image-* 等需可信 PHP 回退，插件和明确越界的访问拒绝处理。`.sass` 是额外支持的原生扩展，原 PHP 控制器只识别 `.scss` 与 `.less`。
-- Compose 的 `static` 卷由两端共享，空卷不会自动包含线上旧产物。上线前将现有静态目录中的数字代际子目录完整导入卷，保留读写权限。旧 PHP 文件缓存与 Rust 生成缓存分开。不要随意移除持久卷。
-- 切换前用真实 URL 清单并行验证脚本执行、样式引用、缓存、特殊分组和身份认证。保留旧 PHP 服务，出现差异时将原代理规则切回，外部 URL 无需修改。只切流量，不清空缓存卷。
+- Rust 原生支持普通 LESS、SCSS、缩进 Sass 及本地静态导入，检查导入文件的路径和变更。依赖 PHP 的旧 LESS 语法、启用 Builder、静态生成和自定义 PHP 配置不在 Rust 范围内；本次部署不包含 PHP 回退，这些配置下 Rust 进程会退出。
+- Compose 的 `static` 卷由 PHP、Rust、C++ 共享，空卷不会自动包含线上旧产物。旧 PHP 文件缓存与 Rust 生成缓存分开。不要随意移除持久卷。
+- 切换前用真实 URL 清单并行验证脚本执行、样式引用、缓存、特殊分组和身份认证。出现差异时将代理规则切回旧服务，外部 URL 无需修改。
 
 ## 独立运行
 
-Linux 和 macOS 使用 Rust 1.98 及以上。Docker 镜像非 root 用户为 33，需保证文件可读。直接运行不加载 PHP 文件，除非显式配置兼容后端。默认配置对应本项目出厂设置，已启用 Builder 或动态配置必须设置 PHP 源站。
+Linux 和 macOS 使用 Rust 1.98 及以上。Docker 镜像非 root 用户为 33，需保证文件可读。直接运行不加载 PHP 文件。默认配置对应本项目出厂设置；启用 Builder 或动态配置时 Rust 不启动。
 
 ```sh
 cargo build --release --locked --manifest-path rust/Cargo.toml
@@ -52,7 +52,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   -v minify-rust-cache:/opt/tuniu/minify_cache minify-rust
 ```
 
-`MINIFY_CONFIG` 可指向[导出配置](compat.md)或手写 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 和 `MINIFY_PHP_ORIGIN` 优先于文件。配置项见 [Config](../src/config.rs)。示例中 `//` 表示文档根。
+`MINIFY_CONFIG` 可指向 `php/compat/export-config.php` 导出的 JSON 或手写 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 优先于文件。配置项见 [Config](../src/config.rs)。示例中 `//` 表示文档根。
 
 ```json
 {

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """按功能清单对 PHP、Rust、C++ 三个 Minify 服务执行黑盒契约测试。
 
-Rust 与 C++ 同时请求原生服务和接入 PHP 兼容服务的实例：
-原生实例通过记为 NATIVE，仅兼容实例通过记为 FALLBACK。
+Rust 与 C++ 只请求原生服务：通过记为 NATIVE，失败记为 FAIL。
 """
 
 import argparse
@@ -27,7 +26,6 @@ PASS = "PASS"
 FAIL = "FAIL"
 NOT_APPLICABLE = "N/A"
 NATIVE = "NATIVE"
-FALLBACK = "FALLBACK"
 PHP_ONLY = "PHP-ONLY"
 
 
@@ -40,8 +38,7 @@ class RunConfig:
 @dataclass(frozen=True)
 class Implementation:
     name: str
-    native_origin: Optional[str]
-    compat_origin: Optional[str]
+    origin: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -272,25 +269,12 @@ def run_round(context):
 
 
 def classify(feature, implementation, config):
-    if not implementation.native_origin and not implementation.compat_origin:
-        return {"result": NOT_APPLICABLE, "native": NOT_APPLICABLE, "compat": NOT_APPLICABLE, "detail": "未提供该实现的服务地址"}
-    native_failures = None
-    compat_failures = None
-    if implementation.native_origin:
-        native_failures = run_round(RequestContext(implementation.native_origin, feature, config))
-    if implementation.compat_origin:
-        compat_failures = run_round(RequestContext(implementation.compat_origin, feature, config))
-    if native_failures is not None and not native_failures:
-        return {"result": NATIVE, "native": PASS, "compat": NOT_APPLICABLE, "detail": ""}
-    if compat_failures is not None and not compat_failures:
-        return {"result": FALLBACK, "native": FAIL, "compat": PASS, "detail": "原生实例未通过，兼容实例通过"}
-    detail = "; ".join((native_failures or []) + (compat_failures or []))
-    return {
-        "result": FAIL,
-        "native": FAIL if native_failures is not None else NOT_APPLICABLE,
-        "compat": FAIL if compat_failures is not None else NOT_APPLICABLE,
-        "detail": detail,
-    }
+    if not implementation.origin:
+        return {"result": NOT_APPLICABLE, "detail": "未提供该实现的服务地址"}
+    failures = run_round(RequestContext(implementation.origin, feature, config))
+    if failures:
+        return {"result": FAIL, "detail": "; ".join(failures)}
+    return {"result": NATIVE, "detail": ""}
 
 
 def php_outcome(feature, args, config, entry):
@@ -317,8 +301,8 @@ def run_feature(feature, args, config):
         return entry
     php_outcome(feature, args, config, entry)
     implementations = (
-        Implementation("rust", args.rust_native, args.rust_compat),
-        Implementation("cpp", args.cpp_native, args.cpp_compat),
+        Implementation("rust", args.rust),
+        Implementation("cpp", args.cpp),
     )
     for implementation in implementations:
         entry[implementation.name] = classify(feature, implementation, config)
@@ -339,8 +323,8 @@ def count_values(results, name):
     return counts
 
 
-def count_native(results, name):
-    counts = {NATIVE: 0, FALLBACK: 0, FAIL: 0, NOT_APPLICABLE: 0}
+def count_implementations(results, name):
+    counts = {NATIVE: 0, FAIL: 0, NOT_APPLICABLE: 0}
     for entry in results:
         counts[entry[name]["result"]] += 1
     return counts
@@ -369,14 +353,12 @@ def markdown(results):
             f"| {entry['id']} | {entry['name']} | {entry['category']} | "
             f"{entry['php']} | {entry['rust']['result']} | {entry['cpp']['result']} | {note} |"
         )
-    lines.extend(["", "## 汇总", "", "| 实现 | 通过 | 回退 PHP | 失败 | 不适用 |", "| --- | ---: | ---: | ---: | ---: |"])
+    lines.extend(["", "## 汇总", "", "| 实现 | 通过 | 失败 | 不适用 |", "| --- | ---: | ---: | ---: |"])
     php = count_values(results, "php")
-    lines.append(f"| PHP | {php['PASS']} | - | {php['FAIL']} | {php['N/A']} |")
+    lines.append(f"| PHP | {php['PASS']} | {php['FAIL']} | {php['N/A']} |")
     for name in ("rust", "cpp"):
-        counts = count_native(results, name)
-        lines.append(
-            f"| {name.upper()} | {counts['NATIVE']} | {counts['FALLBACK']} | {counts['FAIL']} | {counts['N/A']} |"
-        )
+        counts = count_implementations(results, name)
+        lines.append(f"| {name.upper()} | {counts['NATIVE']} | {counts['FAIL']} | {counts['N/A']} |")
     if php["PHP-ONLY"]:
         lines.extend(["", f"PHP 独有、由独立脚本验证的功能：{php['PHP-ONLY']} 项。"])
     failures = failure_rows(results)
@@ -392,10 +374,10 @@ def parse_args():
     parser.add_argument("--features", type=Path, default=Path(__file__).with_name("features.json"))
     parser.add_argument("--site", required=True, type=Path, help="fixtures 站点根目录")
     parser.add_argument("--php", help="PHP 服务源地址，例如 http://127.0.0.1:8091")
-    parser.add_argument("--rust-native", help="Rust 原生实例源地址")
-    parser.add_argument("--rust-compat", help="Rust 兼容实例源地址")
-    parser.add_argument("--cpp-native", help="C++ 原生实例源地址")
-    parser.add_argument("--cpp-compat", help="C++ 兼容实例源地址")
+    parser.add_argument("--rust", help="Rust 服务源地址")
+    
+    parser.add_argument("--cpp", help="C++ 服务源地址")
+    
     parser.add_argument("--node", default="node", help="Node 可执行文件，用于 JS 语法检查")
     parser.add_argument("--output", type=Path, help="结果 JSON 路径")
     parser.add_argument("--markdown", type=Path, help="Markdown 矩阵路径")

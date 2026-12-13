@@ -29,10 +29,11 @@ RUN cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DSTYLES_LIB=/tmp/libmi
     && cmake --build cpp/build --parallel 3 --target minify-cpp \
     && cp cpp/build/minify-cpp /tmp/
 
-FROM php:8.4-apache-bookworm
+FROM php:8.4-fpm-bookworm
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends supervisor unzip \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends nginx supervisor unzip \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/nginx/sites-enabled/default
 COPY --from=composer_binary /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 
@@ -46,18 +47,17 @@ COPY php/bootstrap.php php/config.php php/groupsConfig.php php/index.php php/uti
 COPY php/static/ static/
 COPY --from=rust_build /tmp/minify-service /usr/local/bin/minify-service
 COPY --from=cpp_build /tmp/minify-cpp /usr/local/bin/minify-cpp
-COPY deploy/apache-ports.conf /etc/apache2/ports.conf
-COPY deploy/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY php/deploy/nginx-container.conf /etc/nginx/conf.d/default.conf
+COPY php/deploy/www.conf /usr/local/etc/php-fpm.d/www.conf
 COPY php/deploy/php.ini /usr/local/etc/php/conf.d/minify.ini
 COPY deploy/supervisord.conf /etc/supervisor/conf.d/minify.conf
 COPY deploy/entrypoint.sh /usr/local/bin/minify-entrypoint
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction \
     && install -d -o www-data -g www-data -m 0750 \
-       /opt/tuniu/minify_cache /opt/tuniu/minify_cache/rust /opt/tuniu/minify_cache/rust-native \
-       /opt/tuniu/minify_cache/cpp /opt/tuniu/minify_cache/cpp-native /run/minify \
+       /opt/tuniu/minify_cache /opt/tuniu/minify_cache/rust /opt/tuniu/minify_cache/cpp /run/minify \
     && chown www-data:www-data /app/static \
     && chmod 0755 /usr/local/bin/minify-entrypoint
 
-EXPOSE 8091 8080 8180 8082 8182
+EXPOSE 8091 8080 8082
 ENTRYPOINT ["/usr/local/bin/minify-entrypoint"]

@@ -6,500 +6,1160 @@
       "id": "ROUTE-001",
       "name": "根入口无参数重定向到站点根",
       "category": "路由与参数",
-      "request": {"path": "/min/"},
-      "expect": {"status": 302, "header": {"location": "/"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/"
+      },
+      "expect": {
+        "status": 302,
+        "header": {
+          "location": "/"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-002",
       "name": "显式 index.php 入口重定向",
       "category": "路由与参数",
-      "request": {"path": "/min/index.php"},
-      "expect": {"status": 302, "header": {"location": "/"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/index.php"
+      },
+      "expect": {
+        "status": 302,
+        "header": {
+          "location": "/"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-003",
       "name": "无问号路径形式 f",
       "category": "路由与参数",
-      "request": {"path": "/min/f=js/a.js"},
-      "expect": {"status": 200, "body_contains": ["alpha"], "js_syntax": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "alpha"
+        ],
+        "js_syntax": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-004",
       "name": "无问号路径形式 b、f 与数字版本",
       "category": "路由与参数",
-      "request": {"path": "/min/b=js&f=a.js,b.js&123"},
-      "expect": {"status": 200, "body_contains": ["alpha", "beta"], "header_contains": {"cache-control": "max-age=31536000"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/b=js&f=a.js,b.js&123"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "alpha",
+          "beta"
+        ],
+        "header_contains": {
+          "cache-control": "max-age=31536000"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-005",
       "name": "无问号路径形式分组",
       "category": "路由与参数",
-      "request": {"path": "/min/g=js"},
-      "expect": {"status": 200, "body_contains": ["alpha", "beta"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/g=js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-006",
       "name": "未知路径返回 404",
       "category": "路由与参数",
-      "request": {"path": "/min/unknown"},
-      "expect": {"status": 404},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/unknown"
+      },
+      "expect": {
+        "status": 404
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-007",
       "name": "POST 请求沿用查询参数",
       "category": "路由与参数",
-      "request": {"path": "/min/?f=js/a.js", "method": "POST"},
-      "expect": {"status": 200, "body_contains": ["alpha"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js",
+        "method": "POST"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "alpha"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "ROUTE-008",
       "name": "HEAD 请求返回头部且无正文",
       "category": "路由与参数",
-      "request": {"path": "/min/?f=js/a.js", "method": "HEAD"},
-      "expect": {"status": 200, "body_empty": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js",
+        "method": "HEAD"
+      },
+      "expect": {
+        "status": 200,
+        "body_empty": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-001",
       "name": "单个 JS 文件压缩",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "body_not_contains": ["remove this comment"], "body_contains": ["alpha"], "js_syntax": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_not_contains": [
+          "remove this comment"
+        ],
+        "body_contains": [
+          "alpha"
+        ],
+        "js_syntax": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-002",
       "name": "多个 JS 文件按顺序合并压缩",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js,js/b.js"},
-      "expect": {"status": 200, "order": ["alpha", "beta"], "body_not_contains": ["block comment"], "js_syntax": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,js/b.js"
+      },
+      "expect": {
+        "status": 200,
+        "order": [
+          "alpha",
+          "beta"
+        ],
+        "body_not_contains": [
+          "block comment"
+        ],
+        "js_syntax": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-003",
       "name": "CSS 相对地址按原文件位置改写",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=css/a.css"},
-      "expect": {"status": 200, "body_contains": ["/img/dot.svg"], "body_not_contains": ["url('../img"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=css/a.css"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "/img/dot.svg"
+        ],
+        "body_not_contains": [
+          "url('../img"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-004",
       "name": "多个 CSS 文件按顺序合并",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=css/a.css,css/b.css"},
-      "expect": {"status": 200, "order": [".alpha", ".beta"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=css/a.css,css/b.css"
+      },
+      "expect": {
+        "status": 200,
+        "order": [
+          ".alpha",
+          ".beta"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-005",
       "name": "b 参数指定资源基准目录",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?b=js&f=a.js,b.js"},
-      "expect": {"status": 200, "order": ["alpha", "beta"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?b=js&f=a.js,b.js"
+      },
+      "expect": {
+        "status": 200,
+        "order": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-006",
       "name": "b 参数含父目录时拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?b=..&f=a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?b=..&f=a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-007",
       "name": "b 参数为空时拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?b=&f=a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?b=&f=a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-008",
       "name": "b 参数含末尾斜杠时拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?b=js/&f=a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?b=js/&f=a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-009",
       "name": "重复文件参数拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js,js/a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,js/a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-010",
       "name": "混合扩展名拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js,css/a.css"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,css/a.css"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-011",
       "name": "文件参数含反斜杠拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js\\a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js\\a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-012",
       "name": "空文件参数拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f="},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f="
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-013",
       "name": "单个缺失文件返回 400",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/not-found.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/not-found.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-014",
       "name": "一个有效文件加一个缺失文件返回提示",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js,js/not-found.js"},
-      "expect": {"status": 200, "body_contains": ["at least one missing file", "alpha"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,js/not-found.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "at least one missing file",
+          "alpha"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-015",
       "name": "数组形式文件参数拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f[]=js/a.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f[]=js/a.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-016",
       "name": "重复 f 参数采用最后一个",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/a.js&f=js/b.js"},
-      "expect": {"status": 200, "body_equals_text": "var beta=4;"},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js&f=js/b.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_equals_text": "var beta=4;"
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-017",
       "name": "路径穿越请求拒绝",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=../deep/secret.js"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=../deep/secret.js"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-018",
       "name": "允许目录内的深层文件可访问",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=deep/secret.js"},
-      "expect": {"status": 200, "body_contains": ["secret"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=deep/secret.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "secret"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-019",
       "name": "JS 分组展开",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?g=js"},
-      "expect": {"status": 200, "order": ["alpha", "beta"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?g=js"
+      },
+      "expect": {
+        "status": 200,
+        "order": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-020",
       "name": "CSS 分组展开",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?g=css"},
-      "expect": {"status": 200, "order": [".alpha", ".beta"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?g=css"
+      },
+      "expect": {
+        "status": 200,
+        "order": [
+          ".alpha",
+          ".beta"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-021",
       "name": "未知分组返回 400",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?g=__missing__"},
-      "expect": {"status": 400},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?g=__missing__"
+      },
+      "expect": {
+        "status": 400
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-022",
       "name": "分组内缺失文件返回提示",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?g=missing"},
-      "expect": {"status": 200, "body_contains": ["at least one missing file"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?g=missing"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "at least one missing file"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-023",
       "name": "已压缩 JS 文件跳过代码压缩",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/plain.min.js"},
-      "expect": {"status": 200, "body_equals_text": "var tiny=1;"},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/plain.min.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_equals_text": "var tiny=1;"
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-024",
       "name": "已压缩 CSS 文件跳过代码压缩",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=css/plain.min.css"},
-      "expect": {"status": 200, "body_equals_file": "css/plain.min.css"},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=css/plain.min.css"
+      },
+      "expect": {
+        "status": 200,
+        "body_equals_file": "css/plain.min.css"
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-025",
       "name": "UTF-8 内容保持完整",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/utf8.js"},
-      "expect": {"status": 200, "body_contains": ["中文", "字符集"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/utf8.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "中文",
+          "字符集"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-026",
       "name": "LESS 编译",
       "category": "样式预处理",
-      "request": {"path": "/min/?f=theme/main.less"},
-      "expect": {"status": 200, "body_contains": [".less-rule", "#123456", "/img/dot.svg"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=theme/main.less"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          ".less-rule",
+          "#123456",
+          "/img/dot.svg"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-027",
       "name": "SCSS 编译",
       "category": "样式预处理",
-      "request": {"path": "/min/?f=theme/main.scss"},
-      "expect": {"status": 200, "body_contains": [".scss-rule", "#654321"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=theme/main.scss"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          ".scss-rule",
+          "#654321"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-028",
       "name": "缩进 Sass 编译",
       "category": "样式预处理",
-      "request": {"path": "/min/?f=theme/main.sass"},
-      "expect": {"status": 200, "body_contains": [".sass-rule", "#abcdef"]},
-      "applies": {"php": "n/a", "rust": "native", "cpp": "native"},
+      "request": {
+        "path": "/min/?f=theme/main.sass"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          ".sass-rule",
+          "#abcdef"
+        ]
+      },
+      "applies": {
+        "php": "n/a",
+        "rust": "native",
+        "cpp": "native"
+      },
       "note": "PHP 4.0.2 控制器只识别 css、less、scss；缩进 Sass 是 Rust/C++ 扩展能力。"
     },
     {
       "id": "HTTP-001",
       "name": "JS 内容类型",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "header_contains": {"content-type": "javascript"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-type": "javascript"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-002",
       "name": "CSS 内容类型",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=css/a.css"},
-      "expect": {"status": 200, "header_contains": {"content-type": "text/css"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=css/a.css"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-type": "text/css"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-003",
       "name": "字符集声明",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "header_contains": {"content-type": "charset=utf-8"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-type": "charset=utf-8"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-004",
       "name": "默认缓存时间 max-age=1800",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "header_contains": {"cache-control": "max-age=1800"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "cache-control": "max-age=1800"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-005",
       "name": "数字版本使用一年缓存",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js&123"},
-      "expect": {"status": 200, "header_contains": {"cache-control": "max-age=31536000"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js&123"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "cache-control": "max-age=31536000"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-006",
       "name": "v 参数使用一年缓存",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js&v=2"},
-      "expect": {"status": 200, "header_contains": {"cache-control": "max-age=31536000"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js&v=2"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "cache-control": "max-age=31536000"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-007",
       "name": "gzip 响应可解压且与原文一致",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js,b.js", "headers": {"Accept-Encoding": "gzip"}},
-      "expect": {"status": 200, "header_contains": {"content-encoding": "gzip"}, "gzip": true, "gzip_matches_identity": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,b.js",
+        "headers": {
+          "Accept-Encoding": "gzip"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-encoding": "gzip"
+        },
+        "gzip": true,
+        "gzip_matches_identity": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-008",
       "name": "ETag 条件请求返回 304",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "conditional": {"request_header": "If-None-Match", "response_header": "etag", "status": 304, "body_empty": true}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "conditional": {
+          "request_header": "If-None-Match",
+          "response_header": "etag",
+          "status": 304,
+          "body_empty": true
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-009",
       "name": "Last-Modified 条件请求返回 304",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js"},
-      "expect": {"status": 200, "conditional": {"request_header": "If-Modified-Since", "response_header": "last-modified", "status": 304, "body_empty": true}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js"
+      },
+      "expect": {
+        "status": 200,
+        "conditional": {
+          "request_header": "If-Modified-Since",
+          "response_header": "last-modified",
+          "status": 304,
+          "body_empty": true
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "DEBUG-001",
       "name": "debug 参数保留行号和文件名",
       "category": "调试",
-      "request": {"path": "/min/?f=js/a.js&debug"},
-      "expect": {"status": 200, "body_contains": ["a.js", "remove this comment", "/* 1 */"], "header_contains": {"cache-control": "max-age=0"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js&debug"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "a.js",
+          "remove this comment",
+          "/* 1 */"
+        ],
+        "header_contains": {
+          "cache-control": "max-age=0"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "BUILDER-001",
       "name": "Builder 默认关闭提示",
       "category": "静态与 Builder",
-      "request": {"path": "/min/builder/"},
-      "expect": {"status": 200, "body_contains": ["not enabled"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/builder/"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "not enabled"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "BUILDER-002",
       "name": "Builder 目录重定向",
       "category": "静态与 Builder",
-      "request": {"path": "/min/builder"},
-      "expect": {"status": 301, "header": {"location": "/min/builder/"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/builder"
+      },
+      "expect": {
+        "status": 301,
+        "header": {
+          "location": "/min/builder/"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "BUILDER-003",
       "name": "Builder 静态资源可访问",
       "category": "静态与 Builder",
-      "request": {"path": "/min/builder/_index.js"},
-      "expect": {"status": 200, "header_contains": {"content-type": "javascript"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/builder/_index.js"
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-type": "javascript"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "STATIC-001",
       "name": "静态服务默认关闭提示",
       "category": "静态与 Builder",
-      "request": {"path": "/min/static/gen.php"},
-      "expect": {"status": 200, "body_contains": ["not enabled"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/static/gen.php"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "not enabled"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "CACHE-001",
       "name": "并发相同请求结果一致",
       "category": "并发与缓存",
-      "request": {"path": "/min/?f=js/a.js,b.js"},
-      "expect": {"status": 200, "concurrency": 8, "js_syntax": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,b.js"
+      },
+      "expect": {
+        "status": 200,
+        "concurrency": 8,
+        "js_syntax": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "CACHE-002",
       "name": "热命中正文与首次一致",
       "category": "并发与缓存",
-      "request": {"path": "/min/?f=js/a.js,b.js"},
-      "expect": {"status": 200, "repeat_identical": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,b.js"
+      },
+      "expect": {
+        "status": 200,
+        "repeat_identical": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "CACHE-003",
       "name": "仅改版本号复用相同正文",
       "category": "并发与缓存",
-      "request": {"path": "/min/?f=js/a.js,b.js"},
-      "expect": {"status": 200, "version_identical": "424242"},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js,b.js"
+      },
+      "expect": {
+        "status": 200,
+        "version_identical": "424242"
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "CACHE-004",
       "name": "文件内容变化后重新生成",
       "category": "并发与缓存",
-      "request": {"path": "/min/?f=js/cache-probe.js&909090"},
-      "expect": {"status": 200, "mutate_file": {"path": "js/cache-probe.js", "first": "var probe = 1;\n", "first_marker": "probe=1", "second": "var probe = 2;\n", "marker": "probe=2"}},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/cache-probe.js&909090"
+      },
+      "expect": {
+        "status": 200,
+        "mutate_file": {
+          "path": "js/cache-probe.js",
+          "first": "var probe = 1;\n",
+          "first_marker": "probe=1",
+          "second": "var probe = 2;\n",
+          "marker": "probe=2"
+        }
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-029",
       "name": "BOM 不出现在压缩结果中",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/bom.js"},
-      "expect": {"status": 200, "body_contains": ["bom", "ok"], "body_not_contains": ["\uFEFF"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/bom.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "bom",
+          "ok"
+        ],
+        "body_not_contains": [
+          "﻿"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "FILES-030",
       "name": "符号链接按目标内容提供",
       "category": "文件选择与压缩",
-      "request": {"path": "/min/?f=js/linked.js"},
-      "expect": {"status": 200, "body_contains": ["secret"]},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/linked.js"
+      },
+      "expect": {
+        "status": 200,
+        "body_contains": [
+          "secret"
+        ]
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "HTTP-010",
       "name": "x-gzip 请求返回 gzip 响应",
       "category": "HTTP 语义",
-      "request": {"path": "/min/?f=js/a.js", "headers": {"Accept-Encoding": "x-gzip"}},
-      "expect": {"status": 200, "header_contains": {"content-encoding": "gzip"}, "gzip": true},
-      "applies": {"php": "native", "rust": "native", "cpp": "native"}
+      "request": {
+        "path": "/min/?f=js/a.js",
+        "headers": {
+          "Accept-Encoding": "x-gzip"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "header_contains": {
+          "content-encoding": "gzip"
+        },
+        "gzip": true
+      },
+      "applies": {
+        "php": "native",
+        "rust": "native",
+        "cpp": "native"
+      }
     },
     {
       "id": "PHP-001",
       "name": "Minify_getUri 生成兼容 URI",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "n/a", "cpp": "n/a"},
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
       "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
     },
     {
       "id": "PHP-002",
       "name": "Minify_mtime 返回源文件修改时间",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "n/a", "cpp": "n/a"},
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
       "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
     },
     {
       "id": "PHP-003",
       "name": "Minify::combine 直接合并压缩",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "n/a", "cpp": "n/a"},
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
       "note": "由 __tests__/rust/compat-php.php 在 PHP 容器内验证。"
     },
     {
       "id": "PHP-004",
       "name": "自定义 PHP 配置与 factories 触发兼容模式",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "n/a", "cpp": "n/a"},
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
       "note": "由 __tests__/rust/compat-php.php 验证 compat_only 导出。"
     },
     {
       "id": "PHP-005",
       "name": "Builder 启用后的页面",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "fallback", "cpp": "fallback"},
-      "note": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。"
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
+      "note": "PHP 原生返回 200 Builder 页面；本次部署不包含回退，Rust/C++ 不适用。Builder 页面不写服务器文件。"
     },
     {
       "id": "PHP-006",
       "name": "静态生成启用后的代际产物",
       "category": "PHP 独有",
-      "applies": {"php": "php-only", "rust": "fallback", "cpp": "fallback"},
-      "note": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。"
+      "applies": {
+        "php": "php-only",
+        "rust": "n/a",
+        "cpp": "n/a"
+      },
+      "note": "PHP 原生静态 URL 301 到代际目录并返回 200 产物；本次部署不包含回退，Rust/C++ 不适用。"
     }
   ]
 }

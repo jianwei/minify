@@ -67,7 +67,7 @@ void forward(const Config &cfg, const Request &request, Response &response) {
         }
     }
     response.status = 502;
-    response.set_content("PHP 兼容服务不可用", "text/plain; charset=utf-8");
+    response.set_content("PHP 回退服务不可用", "text/plain; charset=utf-8");
 }
 
 void builder(const Config &cfg, const Request &request, Response &response, std::string_view path) {
@@ -206,7 +206,7 @@ int run() {
         if (request.method == "HEAD")
             response.headers.erase("Accept-Ranges");
     });
-    std::cerr << "Minify C++ 监听 " << config.listen << "，并发 " << config.workers << "，PHP 兼容服务"
+    std::cerr << "Minify C++ 监听 " << config.listen << "，并发 " << config.workers << "，PHP 回退服务"
               << (config.compat_origin.empty() ? "未配置" : "已配置") << '\n';
     return server.listen(host, port) ? 0 : 1;
 }

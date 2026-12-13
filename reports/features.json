@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-13T02:19:58.431560+00:00",
+  "generated_at": "2026-12-13T02:29:40.186945+00:00",
   "environment": {
     "platform": "macOS-15.6-arm64-arm-64bit",
     "python": "3.9.6",
-    "site": "__tests__/fixtures/site"
+    "site": "/Users/chenjianwei2/tuniu/minify/__tests__/fixtures/site"
   },
   "features": [
     {
@@ -14,14 +14,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -33,14 +29,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -52,14 +44,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -71,14 +59,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -90,14 +74,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -109,14 +89,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -128,14 +104,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -147,14 +119,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -166,14 +134,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -185,14 +149,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -204,14 +164,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -223,14 +179,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -242,14 +194,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -261,14 +209,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -280,14 +224,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -299,14 +239,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -318,14 +254,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -337,14 +269,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -356,14 +284,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -375,14 +299,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -394,14 +314,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -413,14 +329,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -432,14 +344,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -451,14 +359,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -470,14 +374,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -489,14 +389,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -508,14 +404,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -527,14 +419,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -546,14 +434,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -565,14 +449,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -584,14 +464,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -603,14 +479,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -622,14 +494,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -641,14 +509,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -660,14 +524,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -679,14 +539,10 @@
       "php": "N/A",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -698,14 +554,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -717,14 +569,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -736,14 +584,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -755,14 +599,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -774,14 +614,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -793,14 +629,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -812,14 +644,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -831,14 +659,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -850,14 +674,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -869,14 +689,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -888,14 +704,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -907,14 +719,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -926,14 +734,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -945,14 +749,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -964,14 +764,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -983,14 +779,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1002,14 +794,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1021,14 +809,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1040,14 +824,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1059,14 +839,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1078,14 +854,10 @@
       "php": "PASS",
       "rust": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       },
       "cpp": {
         "result": "NATIVE",
-        "native": "PASS",
-        "compat": "N/A",
         "detail": ""
       }
     },
@@ -1153,30 +925,30 @@
       "id": "PHP-005",
       "name": "Builder 启用后的页面",
       "category": "PHP 独有",
-      "note": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。",
+      "note": "PHP 原生返回 200 Builder 页面；本次部署不包含回退，Rust/C++ 不适用。Builder 页面不写服务器文件。",
       "php": "PHP-ONLY",
       "rust": {
         "result": "N/A",
-        "detail": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。"
+        "detail": "PHP 原生返回 200 Builder 页面；本次部署不包含回退，Rust/C++ 不适用。Builder 页面不写服务器文件。"
       },
       "cpp": {
         "result": "N/A",
-        "detail": "已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。"
+        "detail": "PHP 原生返回 200 Builder 页面；本次部署不包含回退，Rust/C++ 不适用。Builder 页面不写服务器文件。"
       }
     },
     {
       "id": "PHP-006",
       "name": "静态生成启用后的代际产物",
       "category": "PHP 独有",
-      "note": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。",
+      "note": "PHP 原生静态 URL 301 到代际目录并返回 200 产物；本次部署不包含回退，Rust/C++ 不适用。",
       "php": "PHP-ONLY",
       "rust": {
         "result": "N/A",
-        "detail": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。"
+        "detail": "PHP 原生静态 URL 301 到代际目录并返回 200 产物；本次部署不包含回退，Rust/C++ 不适用。"
       },
       "cpp": {
         "result": "N/A",
-        "detail": "已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。"
+        "detail": "PHP 原生静态 URL 301 到代际目录并返回 200 产物；本次部署不包含回退，Rust/C++ 不适用。"
       }
     }
   ]

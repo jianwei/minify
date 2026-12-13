@@ -6,7 +6,7 @@
 
 ```
 minify/
-├── php/            # PHP 4.0.2 源码、配置、Builder、静态生成与兼容路由
+├── php/            # PHP 4.0.2 源码、配置、Builder、静态生成与请求路由
 ├── rust/           # Rust HTTP 服务
 ├── cpp/            # C++20 HTTP 服务（复用 cpp/styles 的样式编译库）
 ├── deploy/         # 单容器镜像、Supervisor/Compose、Nginx 接入示例
@@ -14,15 +14,15 @@ minify/
 │   ├── contract/   # 功能清单 features.json 与三端黑盒契约执行器
 │   ├── fixtures/   # 契约站点与测试配置
 │   ├── bench/      # HTTP 性能基准
-│   ├── rust/       # Rust 单元与兼容回归
+│   ├── rust/       # Rust 单元与回归测试
 │   └── cpp/        # C++ 单元与协议回归
 └── reports/        # 功能矩阵、性能报告、设计与历史存档
 ```
 
-- `php/` 是功能基准，包含 Composer 库 API、Builder、静态生成和可选的 PHP 兼容服务。
+- `php/` 是功能基准，包含 Composer 库 API、Builder、静态生成，使用 Nginx + PHP-FPM。
 - `rust/`、`cpp/` 原生处理 `f`、`b`、`g`、合并压缩、gzip、ETag/304、debug、LESS/SCSS/Sass、目录校验与缓存。
 - C++ 通过 `cpp/styles` 复用样式编译能力，不依赖 Rust HTTP 服务。
-- Builder 启用、静态生成启用、自定义 PHP 配置和 Composer 库 API 属于 PHP 独有能力；Rust/C++ 通过内部 PHP 兼容服务回退。
+- Builder 启用、静态生成启用、自定义 PHP 配置和 Composer 库 API 属于 PHP 独有能力；本次部署不包含回退，Rust/C++ 不处理这些配置。
 
 ## 快速开始
 
@@ -37,13 +37,11 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 
 | 服务 | 地址 | 说明 |
 | --- | --- | --- |
-| PHP | http://127.0.0.1:8091/min/ | Apache + PHP 8.4 |
-| Rust | http://127.0.0.1:8080/min/ | 兼容模式，可回退 PHP |
-| Rust 原生 | http://127.0.0.1:8180/min/ | 不配置 PHP 回退，用于契约分类 |
-| C++ | http://127.0.0.1:8082/min/ | 兼容模式，可回退 PHP |
-| C++ 原生 | http://127.0.0.1:8182/min/ | 不配置 PHP 回退，用于契约分类 |
+| PHP | http://127.0.0.1:8091/min/ | Nginx + PHP-FPM 8.4 |
+| Rust | http://127.0.0.1:8080/min/ | Rust 原生服务 |
+| C++ | http://127.0.0.1:8082/min/ | C++ 原生服务 |
 
-端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_RUST_NATIVE_PORT`、`MINIFY_CPP_PORT`、`MINIFY_CPP_NATIVE_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载；PHP、Rust、C++ 在同一缓存卷下使用各自子目录。启用 Builder 或 `compat_only` 配置时，原生实例会退出，由兼容实例负责处理，这是预期行为。
+端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_CPP_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载；PHP、Rust、C++ 在同一缓存卷下使用各自子目录。启用 Builder 或 `compat_only` 配置仅适用于 PHP，Rust/C++ 会因缺少回退而退出。
 
 ## 功能契约测试
 
@@ -58,10 +56,8 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 python3 -I __tests__/contract/run_contract.py \
   --site "$MINIFY_SITE" \
   --php http://127.0.0.1:8091 \
-  --rust-native http://127.0.0.1:8180 \
-  --rust-compat http://127.0.0.1:8080 \
-  --cpp-native http://127.0.0.1:8182 \
-  --cpp-compat http://127.0.0.1:8082 \
+  --rust http://127.0.0.1:8080 \
+  --cpp http://127.0.0.1:8082 \
   --output reports/features.json \
   --markdown reports/features.md
 ```
@@ -79,16 +75,16 @@ docker compose -f deploy/compose.yaml exec -T -e MINIFY_PHP_ROOT=/app minify-all
 # 仅 PHP
 python3 -I __tests__/contract/run_contract.py --site "$MINIFY_SITE" --php http://127.0.0.1:8091
 
-# 仅 Rust（原生 + 兼容）
+# 仅 Rust
 python3 -I __tests__/contract/run_contract.py --site "$MINIFY_SITE" \
-  --rust-native http://127.0.0.1:8180 --rust-compat http://127.0.0.1:8080
+  --rust http://127.0.0.1:8080
 
-# 仅 C++（原生 + 兼容）
+# 仅 C++
 python3 -I __tests__/contract/run_contract.py --site "$MINIFY_SITE" \
-  --cpp-native http://127.0.0.1:8182 --cpp-compat http://127.0.0.1:8082
+  --cpp http://127.0.0.1:8082
 ```
 
-判定含义：`NATIVE` 原生通过；`FALLBACK` 原生失败但兼容服务通过；`FAIL` 均失败；`N/A` 不适用；`PHP-ONLY` 由独立脚本验证。默认配置结果见 [reports/features.md](reports/features.md)；仅合并模式见 [reports/features-concat.md](reports/features-concat.md)；启用 Builder 与静态生成后的回退见 [reports/features-options.md](reports/features-options.md)。
+判定含义：`NATIVE` 原生通过；`FAIL` 失败；`N/A` 不适用；`PHP-ONLY` 由独立脚本验证。本次部署不包含回退。默认配置结果见 [reports/features.md](reports/features.md)；仅合并模式见 [reports/features-concat.md](reports/features-concat.md)；仅 PHP 支持的 Builder/静态生成见 [reports/features-options.md](reports/features-options.md)。
 
 ## 性能测试
 
@@ -96,8 +92,8 @@ python3 -I __tests__/contract/run_contract.py --site "$MINIFY_SITE" \
 python3 -I __tests__/bench/bench_http.py \
   --site "$MINIFY_SITE" \
   --php http://127.0.0.1:8091 \
-  --rust http://127.0.0.1:8180 \
-  --cpp http://127.0.0.1:8182 \
+  --rust http://127.0.0.1:8080 \
+  --cpp http://127.0.0.1:8082 \
   --container minify-minify-all-1 \
   --rounds 30 --warmup 3 --concurrency 32 \
   --output reports/performance.json \
@@ -131,10 +127,9 @@ Rust/C++ 的 JS 冷生成约为 PHP 的 0.14/0.13，CSS 冷生成约为 0.61/0.4
 - [三语言拆分与测试设计](reports/design.md)
 - [功能契约矩阵](reports/features.md)
 - [仅合并模式契约](reports/features-concat.md)
-- [可选能力回退契约](reports/features-options.md)
+- [仅 PHP 可选能力契约](reports/features-options.md)
 - [性能报告](reports/performance.md)
 - [Rust 使用指南](rust/docs/usage.md)
-- [PHP 兼容服务](rust/docs/compat.md)
 - [C++ 使用指南](cpp/docs/usage.md)
 - [历史性能数据](reports/history/)
 

@@ -1,11 +1,11 @@
 # Minify 三语言功能契约结果
 
-- 测试日期：2026-12-13，macOS ARM64 Docker 单容器环境。
-- 判定：`NATIVE` 原生实现通过；`FALLBACK` 原生失败但兼容服务通过；`FAIL` 两者均失败；`N/A` 该实现不适用；`PHP-ONLY` 仅 PHP 提供，由独立脚本验证。
+- 测试日期：2026-12-13，macOS ARM64 Docker 单容器环境；PHP 使用 Nginx + PHP-FPM。
+- 判定：`NATIVE` 原生通过；`FAIL` 失败；`N/A` 该实现不适用；`PHP-ONLY` 仅 PHP 提供，由独立脚本验证。
 - 范围：56 项 HTTP 契约在 PHP 执行，57 项在 Rust/C++ 执行（含 1 项缩进 Sass 扩展）；6 项 PHP 独有功能由 `__tests__/rust/compat-php.php` 验证。
 - 清单源：`__tests__/contract/features.json`。选择 JSON 是为了让执行器只依赖 Python 标准库。
+- 本次部署不包含 PHP 回退；启用 Builder 或静态生成时仅 PHP 可用。
 - 复现：先启动 `deploy/compose.yaml`，再执行 `__tests__/contract/run_contract.py`，命令见根目录 README。
-- 变体配置：仅合并、Builder 启用、静态生成启用分别使用独立配置实测，见文末。
 
 ---
 
@@ -74,16 +74,16 @@
 | PHP-002 | Minify_mtime 返回源文件修改时间 | PHP 独有 | PHP-ONLY | N/A | N/A | 由 __tests__/rust/compat-php.php 在 PHP 容器内验证。 |
 | PHP-003 | Minify::combine 直接合并压缩 | PHP 独有 | PHP-ONLY | N/A | N/A | 由 __tests__/rust/compat-php.php 在 PHP 容器内验证。 |
 | PHP-004 | 自定义 PHP 配置与 factories 触发兼容模式 | PHP 独有 | PHP-ONLY | N/A | N/A | 由 __tests__/rust/compat-php.php 验证 compat_only 导出。 |
-| PHP-005 | Builder 启用后的页面 | PHP 独有 | PHP-ONLY | N/A | N/A | 已实测：PHP 返回 200 Builder 页面；Rust/C++ 兼容实例经 PHP 回退返回 200。Builder 页面不写服务器文件。 |
-| PHP-006 | 静态生成启用后的代际产物 | PHP 独有 | PHP-ONLY | N/A | N/A | 已实测：PHP 静态 URL 301 到代际目录并返回 200 产物；Rust/C++ 兼容实例经 PHP 回退返回 200。 |
+| PHP-005 | Builder 启用后的页面 | PHP 独有 | PHP-ONLY | N/A | N/A | PHP 原生返回 200 Builder 页面；本次部署不包含回退，Rust/C++ 不适用。Builder 页面不写服务器文件。 |
+| PHP-006 | 静态生成启用后的代际产物 | PHP 独有 | PHP-ONLY | N/A | N/A | PHP 原生静态 URL 301 到代际目录并返回 200 产物；本次部署不包含回退，Rust/C++ 不适用。 |
 
 ## 汇总
 
-| 实现 | 通过 | 回退 PHP | 失败 | 不适用 |
-| --- | ---: | ---: | ---: | ---: |
-| PHP | 56 | - | 0 | 1 |
-| RUST | 57 | 0 | 0 | 6 |
-| CPP | 57 | 0 | 0 | 6 |
+| 实现 | 通过 | 失败 | 不适用 |
+| --- | ---: | ---: | ---: |
+| PHP | 56 | 0 | 1 |
+| RUST | 57 | 0 | 6 |
+| CPP | 57 | 0 | 6 |
 
 PHP 独有、由独立脚本验证的功能：6 项。
 
@@ -97,25 +97,25 @@ PHP 独有、由独立脚本验证的功能：6 项。
 
 ## 汇总
 
-| 实现 | 通过 | 回退 PHP | 失败 | 不适用 |
-| --- | ---: | ---: | ---: | ---: |
-| PHP | 1 | - | 0 | 0 |
-| RUST | 1 | 0 | 0 | 0 |
-| CPP | 1 | 0 | 0 | 0 |
+| 实现 | 通过 | 失败 | 不适用 |
+| --- | ---: | ---: | ---: |
+| PHP | 1 | 0 | 0 |
+| RUST | 1 | 0 | 0 |
+| CPP | 1 | 0 | 0 |
 
 ---
 
-## 变体：启用 Builder 与静态生成
+## 变体：启用 Builder 与静态生成（仅 PHP）
 
 | 编号 | 名称 | 类别 | PHP | Rust | C++ | 说明 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OPT-001 | 启用 Builder 后返回 Builder 页面 | PHP 独有回退 | PASS | FALLBACK | FALLBACK |  |
-| OPT-002 | 启用静态生成后返回代际重定向 | PHP 独有回退 | PASS | FALLBACK | FALLBACK |  |
+| OPT-001 | 启用 Builder 后返回 Builder 页面 | PHP 独有 | PASS | N/A | N/A |  |
+| OPT-002 | 启用静态生成后返回代际重定向 | PHP 独有 | PASS | N/A | N/A |  |
 
 ## 汇总
 
-| 实现 | 通过 | 回退 PHP | 失败 | 不适用 |
-| --- | ---: | ---: | ---: | ---: |
-| PHP | 2 | - | 0 | 0 |
-| RUST | 0 | 2 | 0 | 0 |
-| CPP | 0 | 2 | 0 | 0 |
+| 实现 | 通过 | 失败 | 不适用 |
+| --- | ---: | ---: | ---: |
+| PHP | 2 | 0 | 0 |
+| RUST | 0 | 0 | 2 |
+| CPP | 0 | 0 | 2 |

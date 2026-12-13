@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T02:16:46.097925+00:00",
+  "generated_at": "2026-12-13T02:29:12.418400+00:00",
   "environment": {
     "platform": "macOS-15.6-arm64-arm-64bit",
     "python": "3.9.6",
@@ -9,39 +9,31 @@
     {
       "id": "OPT-001",
       "name": "启用 Builder 后返回 Builder 页面",
-      "category": "PHP 独有回退",
+      "category": "PHP 独有",
       "note": "",
       "php": "PASS",
       "rust": {
-        "result": "FALLBACK",
-        "native": "FAIL",
-        "compat": "PASS",
-        "detail": "原生实例未通过，兼容实例通过"
+        "result": "N/A",
+        "detail": "未提供该实现的服务地址"
       },
       "cpp": {
-        "result": "FALLBACK",
-        "native": "FAIL",
-        "compat": "PASS",
-        "detail": "原生实例未通过，兼容实例通过"
+        "result": "N/A",
+        "detail": "未提供该实现的服务地址"
       }
     },
     {
       "id": "OPT-002",
       "name": "启用静态生成后返回代际重定向",
-      "category": "PHP 独有回退",
+      "category": "PHP 独有",
       "note": "",
       "php": "PASS",
       "rust": {
-        "result": "FALLBACK",
-        "native": "FAIL",
-        "compat": "PASS",
-        "detail": "原生实例未通过，兼容实例通过"
+        "result": "N/A",
+        "detail": "未提供该实现的服务地址"
       },
       "cpp": {
-        "result": "FALLBACK",
-        "native": "FAIL",
-        "compat": "PASS",
-        "detail": "原生实例未通过，兼容实例通过"
+        "result": "N/A",
+        "detail": "未提供该实现的服务地址"
       }
     }
   ]

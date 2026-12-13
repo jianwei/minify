@@ -87,7 +87,7 @@ fn parse_origin(origin: &str) -> Result<Authority, String> {
 }
 
 fn backend_unavailable() -> Response {
-    (StatusCode::BAD_GATEWAY, "PHP 兼容服务不可用").into_response()
+    (StatusCode::BAD_GATEWAY, "PHP 回退服务不可用").into_response()
 }
 
 fn is_legacy_route(path: &str) -> bool {

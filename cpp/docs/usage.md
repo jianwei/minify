@@ -16,9 +16,9 @@ docker compose -f deploy/compose.yaml ps
 | --- | --- | --- |
 | C++ | http://127.0.0.1:8082/min/ | `MINIFY_CPP_PORT` |
 | Rust | http://127.0.0.1:8080/min/ | `MINIFY_PORT` |
-| PHP 4.0.2 | http://127.0.0.1:8091/min/ | `MINIFY_PHP_PORT` |
+| PHP 4.0.2 / Nginx | http://127.0.0.1:8091/min/ | `MINIFY_PHP_PORT` |
 
-单容器同时启动 PHP、Rust、C++ 与兼容服务。停止当前环境使用 `docker compose -f deploy/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让常驻进程重新载入。
+单容器同时启动 PHP、Rust、C++。停止当前环境使用 `docker compose -f deploy/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让常驻进程重新载入。
 
 生产接入时保留浏览器使用的原域名、路径和原始查询串，让现有反向代理将 `/min` 与 `/min/` 下的请求转发给 C++。不要丢弃重复参数、末尾数字版本号或重写路径中的百分号编码。未指定文件或分组时，默认配置会重定向到 `/`。可使用真实文件验证接口，下面示例使用性能报告的样本布局。
 
@@ -35,7 +35,7 @@ curl -I 'http://127.0.0.1:8082/min/index.php?f=bench/js2.js'
 - C++ 可执行文件静态链接 `cpp/styles`，复用 `rust/` 的 Sass、SCSS、LESS 编译器和导入校验，共享自定义免压缩正则语法及静态目录哈希算法。运行时不需要启动 Rust HTTP 服务。样式依赖先于条件请求检查。
 - 动态请求支持 HEAD、gzip、x-gzip、ETag、Last-Modified 和 304。版本号参与响应缓存策略，动态产物键使用有序逻辑路径、内容 SHA-256、压缩配置、CSS 公开目录和缺失标志。仅改版本号会复用已有产物。最近一秒内变化的文件重新读入并计算摘要，降低同一文件系统时间刻度内等长改写的风险。HTTP 验证器仍遵循原有时间戳规则，发布内容变化时应更新修改时间或 URL 版本号。
 - 同一进程内相同键的并发请求共享生成结果，原文产物与 gzip 版本分别缓存。默认内存产物预算 64 MiB，其中四分之一用于预处理样式。该预算不限制进程总 RSS。磁盘产物使用 `cache_dir/cpp-v1`，默认预算 1024 MiB。静态生成兼容已有 PHP 文件与 `.rust` 目录。默认关闭 Builder、调试和静态生成。
-- 旧式 PHP 对象、回调、特殊配置、启用的 Builder 和部分不支持的语法交给原 PHP 运行时。动态 PHP 配置可设 `compat_only=true`。原 PHP Composer API 继续由 PHP 提供，详见[兼容服务](../../rust/docs/compat.md)。未配置兼容源站时，需该源站处理的请求会返回 502，启用 Builder 或 `compat_only` 会要求启动时配置源站。
+- 旧式 PHP 对象、回调、特殊配置、启用的 Builder 和部分不支持的语法只由 PHP 提供。本次部署不包含 PHP 回退，启用 Builder 或 `compat_only` 时 C++ 进程会退出。原 PHP Composer API 继续由 PHP 提供。
 
 ## 构建和测试
 
@@ -47,7 +47,7 @@ cmake --build cpp/build --parallel 3
 ctest --test-dir cpp/build --output-on-failure
 ```
 
-独立运行时，`MINIFY_CONFIG` 指向与 Rust 相同格式的 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 和 `MINIFY_PHP_ORIGIN` 可覆盖对应配置。原 PHP 导出工具需要已安装的 Composer 依赖。测试时请使用临时资源根目录和可写缓存路径。
+独立运行时，`MINIFY_CONFIG` 指向与 Rust 相同格式的 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT` 和 `MINIFY_CACHE_DIR` 可覆盖对应配置。原 PHP 导出工具需要已安装的 Composer 依赖。测试时请使用临时资源根目录和可写缓存路径。
 
 ```sh
 php php/compat/export-config.php "$MINIFY_SITE" > cpp/minify.local.json
@@ -55,4 +55,4 @@ MINIFY_CONFIG="$PWD/cpp/minify.local.json" MINIFY_LISTEN=127.0.0.1:8082 \
   MINIFY_CACHE_DIR="$MINIFY_SITE/.cache" cpp/build/minify-cpp
 ```
 
-上例未设置 PHP 兼容源站，适合验证默认的独立处理路径。不要与占用同一端口的 Compose 实例同时运行。需要完整兼容服务时使用前述 Compose 配置。
+上例不加载 PHP，适合验证独立处理路径。不要与占用同一端口的 Compose 实例同时运行。

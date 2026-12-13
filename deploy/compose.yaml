@@ -9,9 +9,7 @@ services:
     ports:
       - "127.0.0.1:${MINIFY_PHP_PORT:-8091}:8091"
       - "127.0.0.1:${MINIFY_PORT:-8080}:8080"
-      - "127.0.0.1:${MINIFY_RUST_NATIVE_PORT:-8180}:8180"
       - "127.0.0.1:${MINIFY_CPP_PORT:-8082}:8082"
-      - "127.0.0.1:${MINIFY_CPP_NATIVE_PORT:-8182}:8182"
     volumes:
       - ${MINIFY_SITE:?请指定原站点资源根目录}:/var/www/html:ro
       - ${MINIFY_PHP_CONFIG:-../php/config.php}:/app/config.php:ro

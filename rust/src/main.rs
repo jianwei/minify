@@ -158,7 +158,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(cfg.listen).await?;
     let service = Arc::new(Service::new(cfg)?);
     eprintln!(
-        "Minify 监听 {}，并发 {}，PHP 兼容服务{}",
+        "Minify 监听 {}，并发 {}，PHP 回退服务{}",
         listener.local_addr()?,
         service.cfg.workers,
         if service.php.enabled() {
