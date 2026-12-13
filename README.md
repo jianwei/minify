@@ -98,6 +98,7 @@ python3 -I __tests__/bench/bench_http.py \
   --php http://127.0.0.1:8091 \
   --rust http://127.0.0.1:8180 \
   --cpp http://127.0.0.1:8182 \
+  --container minify-minify-all-1 \
   --rounds 30 --warmup 3 --concurrency 32 \
   --output reports/performance.json \
   --markdown reports/performance.md

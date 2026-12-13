@@ -222,18 +222,25 @@ def cpu_model():
     return platform.processor() or "unknown"
 
 
-def environment_fingerprint(services):
+def environment_fingerprint(services, shared_container):
     images = {}
-    for image in ("minify-php", "minify-rust", "minify-cpp"):
-        images[image] = command_output(["docker", "image", "inspect", "-f", "{{.Id}}", image])
-    php_service = next((service for service in services if service.name == "php"), None)
+    php_container = shared_container
+    if shared_container:
+        images["minify-all"] = command_output(
+            ["docker", "inspect", "-f", "{{.Image}}", shared_container]
+        )
+    else:
+        for image in ("minify-php", "minify-rust", "minify-cpp"):
+            images[image] = command_output(["docker", "image", "inspect", "-f", "{{.Id}}", image])
+        php_service = next((service for service in services if service.name == "php"), None)
+        php_container = php_service.container if php_service else None
     return {
         "cpu": cpu_model(),
         "docker": command_output(["docker", "--version"]),
         "images": images,
         "php_version": command_output(
-            ["docker", "exec", php_service.container, "php", "-r", "echo PHP_VERSION;"]
-        ) if php_service and php_service.container else "",
+            ["docker", "exec", php_container, "php", "-r", "echo PHP_VERSION;"]
+        ) if php_container else "",
         "git_commit": command_output(["git", "rev-parse", "HEAD"]) or "unknown",
         "git_dirty": bool(command_output(["git", "status", "--porcelain"])),
     }
@@ -243,16 +250,20 @@ def collect(args):
     services = build_services(args)
     site = args.site.resolve()
     run_dir = f"bench-{uuid.uuid4().hex[:8]}"
-    fingerprint = environment_fingerprint(services)
+    fingerprint = environment_fingerprint(services, args.container)
     try:
-        before = {service.name: cgroup_snapshot(service.container) for service in services}
+        before = {} if args.container else {
+            service.name: cgroup_snapshot(service.container) for service in services
+        }
         started = time.perf_counter()
         benchmarks = {
             "js": benchmark_kind("js", "js0.js,js1.js,js2.js", services, args, site, run_dir),
             "css": benchmark_kind("css", "css0.css,css1.css", services, args, site, run_dir),
         }
         wall_seconds = time.perf_counter() - started
-        after = {service.name: cgroup_snapshot(service.container) for service in services}
+        after = {} if args.container else {
+            service.name: cgroup_snapshot(service.container) for service in services
+        }
         resources = {
             name: {
                 "cpu_ms": round((end["cpu_us"] - before[name]["cpu_us"]) / 1000, 3),
@@ -376,6 +387,7 @@ def parse_args():
     parser.add_argument("--rust-container", help="Rust 容器名")
     parser.add_argument("--cpp", help="C++ 服务源地址")
     parser.add_argument("--cpp-container", help="C++ 容器名")
+    parser.add_argument("--container", help="单容器部署时用于读取镜像与 PHP 版本，不按服务拆分资源")
     parser.add_argument("--rounds", type=int, default=30, help="每种资源的冷生成轮数")
     parser.add_argument("--warmup", type=int, default=2, help="预热轮数，不计入统计")
     parser.add_argument("--concurrency", type=int, default=32, help="并发请求数")
