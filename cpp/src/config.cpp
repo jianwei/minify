@@ -61,6 +61,7 @@ Config Config::load() {
         field("workers", cfg.workers);
         field("memory_mib", cfg.memory_mib);
         field("disk_mib", cfg.disk_mib);
+        field("shared_cache_dir", cfg.shared_cache_dir);
         if (!settings.empty())
             throw std::invalid_argument("未知配置字段 " + settings.begin().key());
     }
@@ -68,6 +69,8 @@ Config Config::load() {
         cfg.doc_root = env;
     if (auto env = std::getenv("MINIFY_CACHE_DIR"))
         cfg.cache_dir = env;
+    if (auto env = std::getenv("MINIFY_SHARED_CACHE"))
+        cfg.shared_cache_dir = env;
     if (auto env = std::getenv("MINIFY_LISTEN"))
         cfg.listen = env;
     if (auto env = std::getenv("MINIFY_PHP_ORIGIN"))

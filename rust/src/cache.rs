@@ -29,11 +29,11 @@ pub enum Failure {
 // 修改时间相同、长度不变的原地覆盖也会改变 ctime。仅用此索引省去热请求的源文件读取。
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct Stamp {
-    device: u64,
-    inode: u64,
-    len: u64,
-    modified: (i64, i64),
-    changed: (i64, i64),
+    pub(crate) device: u64,
+    pub(crate) inode: u64,
+    pub(crate) len: u64,
+    pub(crate) modified: (i64, i64),
+    pub(crate) changed: (i64, i64),
 }
 
 impl From<Metadata> for Stamp {
@@ -74,6 +74,7 @@ pub struct ArtifactCache {
     fingerprints: Cache<Stamp, Hash>,
     artifacts: Cache<Hash, Bytes>,
     disk: Disk,
+    shared: Option<crate::shared::SharedDisk>,
     builds: AtomicUsize,
 }
 
@@ -87,7 +88,11 @@ impl ArtifactCache {
                 })
                 .max_capacity(cfg.memory_mib.saturating_mul(MIB) / 4 * 3)
                 .build(),
-            disk: Disk::new(&cfg.cache_dir, cfg.disk_mib.saturating_mul(MIB)),
+            disk: Disk::new(&cfg.cache_dir, if cfg.shared_cache_dir.is_some() { 0 } else { cfg.disk_mib.saturating_mul(MIB) }),
+            shared: cfg
+                .shared_cache_dir
+                .as_deref()
+                .and_then(crate::shared::SharedDisk::new),
             builds: AtomicUsize::new(0),
         }
     }
@@ -131,14 +136,22 @@ impl ArtifactCache {
     ) -> Result<Bytes, Failure> {
         self.artifacts
             .try_get_with(key, || {
-                if let Some(bytes) = self.disk.read(&key) {
-                    return Ok(bytes);
+                if self.shared.is_none() {
+                    if let Some(bytes) = self.disk.read(&key) {
+                        return Ok(bytes);
+                    }
                 }
                 let bytes = build()?;
-                self.disk.write(&key, &bytes);
+                if self.shared.is_none() {
+                    self.disk.write(&key, &bytes);
+                }
                 Ok(bytes)
             })
             .map_err(|failure| *failure)
+    }
+
+    fn remember(&self, key: Hash, bytes: &Bytes) {
+        self.artifacts.insert(key, bytes.clone());
     }
 
     /// 只查询内存。源摘要或压缩产物缺失时，由服务调度读盘和生成工作。
@@ -179,6 +192,12 @@ impl ArtifactCache {
             .map(|source| self.prepare(source))
             .collect::<Result<_, _>>()?;
         let key = artifact_key(cfg, selection, files.iter().map(|file| file.digest));
+        if let (Some(shared), Some(shared_key)) = (&self.shared, crate::shared::key(cfg, selection)) {
+            if let Some(bytes) = shared.read(&shared_key, gzip) {
+                self.remember(if gzip { gzip_key(cfg, key) } else { key }, &bytes);
+                return Ok(bytes);
+            }
+        }
         let mut plain = || {
             self.cached(key, || {
                 // 摘要命中但产物被淘汰时才重新读取，避免文件在两次读取间变化导致缓存污染。
@@ -209,11 +228,17 @@ impl ArtifactCache {
             })
         };
 
-        if gzip {
+        let result = if gzip {
             self.cached(gzip_key(cfg, key), || encode(&plain()?, cfg.encode_level))
         } else {
             plain()
+        };
+        if let (Ok(bytes), Some(shared), Some(shared_key)) =
+            (&result, &self.shared, crate::shared::key(cfg, selection))
+        {
+            shared.write(&shared_key, gzip, bytes);
         }
+        result
     }
 }
 

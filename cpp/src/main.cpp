@@ -206,7 +206,8 @@ int run() {
         if (request.method == "HEAD")
             response.headers.erase("Accept-Ranges");
     });
-    std::cerr << "Minify C++ 监听 " << config.listen << "，并发 " << config.workers << "，PHP 回退服务"
+    std::cerr << "Minify C++ 监听 " << config.listen << "，并发 " << config.workers
+              << "，共享缓存 " << config.shared_cache_dir << "，PHP 回退服务"
               << (config.compat_origin.empty() ? "未配置" : "已配置") << '\n';
     return server.listen(host, port) ? 0 : 1;
 }

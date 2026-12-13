@@ -6,7 +6,9 @@
 #include <ctime>
 #include <dirent.h>
 #include <fcntl.h>
+#include <fstream>
 #include <future>
+#include <iostream>
 #include <limits>
 #include <list>
 #include <mutex>
@@ -498,6 +500,44 @@ Digest plain_key(const Config &config, const Selection &selection,
     return key.digest();
 }
 
+std::optional<Digest> shared_key(const Config &config, const Selection &selection) {
+    std::string data;
+    auto field = [&](std::string_view value) {
+        const std::uint32_t length = static_cast<std::uint32_t>(value.size());
+        data.push_back(static_cast<char>(length >> 24));
+        data.push_back(static_cast<char>(length >> 16));
+        data.push_back(static_cast<char>(length >> 8));
+        data.push_back(static_cast<char>(length));
+        data.append(value);
+    };
+    field("minify-shared-v1");
+    field(selection.kind == Kind::Js ? "js" : "css");
+    field(std::to_string(config.encode_level));
+    field(config.concat_only ? "1" : "0");
+    field(config.rewrite_css_uris ? "1" : "0");
+    field(config.bubble_css_imports ? "1" : "0");
+    field(config.charset);
+    field(selection.missing ? "1" : "0");
+    field(std::to_string(selection.sources.size()));
+    for (const auto &source : selection.sources) {
+        std::string directory;
+        if (selection.kind == Kind::Css) {
+            directory = public_directory(config, source.path);
+            if (directory.empty())
+                return std::nullopt;
+        }
+        field(source.path.generic_string());
+        field(directory);
+        field(source.skip ? "1" : "0");
+        field(std::to_string(source.device));
+        field(std::to_string(source.inode));
+        field(std::to_string(source.size));
+        field(std::to_string(source.mtime));
+        field(std::to_string(source.ctime));
+    }
+    return sha(data);
+}
+
 Digest encoding_key(const Digest &plain, int level) {
     Hasher key;
     key.bytes("gzip");
@@ -515,16 +555,92 @@ std::string read_snapshot(const fs::path &path) {
     }
 }
 
+class SharedDisk {
+  public:
+    explicit SharedDisk(const fs::path &root) {
+        std::error_code error;
+        const auto directory = root / "shared-v1";
+        fs::create_directories(directory, error);
+        if (!error)
+            directory_ = directory;
+        if (std::getenv("MINIFY_CACHE_DEBUG"))
+            std::cerr << "shared dir " << directory_ << " error=" << error.message() << '\n';
+    }
+
+    Bytes get(const Digest &key, bool gzip) const {
+        if (directory_.empty())
+            return {};
+        std::ifstream file(directory_ / (hex(key) + (gzip ? ".gz" : "") + ".cache"),
+                           std::ios::binary);
+        if (!file)
+            return {};
+        std::string body((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        if (!file.good() && !file.eof())
+            return {};
+        return std::make_shared<const std::string>(std::move(body));
+    }
+
+    void put(const Digest &key, bool gzip, std::string_view body) const {
+        if (directory_.empty()) {
+            if (std::getenv("MINIFY_CACHE_DEBUG"))
+                std::cerr << "shared put skipped: empty directory\n";
+            return;
+        }
+        std::error_code directory_error;
+        fs::create_directories(directory_, directory_error);
+        if (directory_error)
+            return;
+        std::array<unsigned char, 8> random{};
+        if (RAND_bytes(random.data(), random.size()) != 1)
+            return;
+        const auto temporary = directory_ / (".part-" + hex(random));
+        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+        if (!file) {
+            if (std::getenv("MINIFY_CACHE_DEBUG"))
+                std::cerr << "shared put open failed " << temporary << '\n';
+            return;
+        }
+        file.write(body.data(), static_cast<std::streamsize>(body.size()));
+        file.close();
+        if (!file) {
+            std::error_code ignored;
+            fs::remove(temporary, ignored);
+            return;
+        }
+        std::error_code error;
+        fs::rename(temporary, directory_ / (hex(key) + (gzip ? ".gz" : "") + ".cache"), error);
+        if (error) {
+            if (std::getenv("MINIFY_CACHE_DEBUG"))
+                std::cerr << "shared put rename failed " << error.message() << '\n';
+            std::error_code ignored;
+            fs::remove(temporary, ignored);
+        }
+    }
+
+  private:
+    fs::path directory_;
+};
+
 struct Cache::State {
     explicit State(const Config &config)
         : artifacts(artifact_budget(config.memory_mib)),
-          disk(config.cache_dir, budget(config.disk_mib)) {}
+          disk(config.cache_dir, config.shared_cache_dir.empty() ? budget(config.disk_mib) : 0) {
+        if (!config.shared_cache_dir.empty())
+            shared.emplace(config.shared_cache_dir);
+    }
+
+    void remember(const Digest &key, const Bytes &bytes) {
+        const std::lock_guard guard(mutex);
+        if (bytes->size() <= std::numeric_limits<std::uint64_t>::max() - 128)
+            artifacts.put(key, bytes, bytes->size() + 128);
+    }
 
     std::mutex mutex;
     Lru<Stamp, Digest, StampHash> fingerprints{16384};
     Lru<Digest, Bytes, DigestHash> artifacts;
     std::unordered_map<Digest, std::shared_future<Bytes>, DigestHash> running;
     Disk disk;
+    std::optional<SharedDisk> shared;
 
     Digest fingerprint(const fs::path &path, const Stamp &value, std::optional<std::string> &loaded,
                        bool reuse) {
@@ -560,10 +676,11 @@ struct Cache::State {
         if (!owner)
             return future.get();
         try {
-            auto result = disk.get(key);
+            auto result = shared ? Bytes{} : disk.get(key);
             if (!result) {
                 result = std::make_shared<const std::string>(build());
-                disk.put(key, *result);
+                if (!shared)
+                    disk.put(key, *result);
             }
             const std::lock_guard guard(mutex);
             const auto size = result->size();
@@ -617,6 +734,20 @@ std::string Cache::generate(const Config &config, const Selection &selection, In
         }
     }
     const auto key = plain_key(config, selection, digests);
+    const auto shared_plain = state_->shared ? shared_key(config, selection) : std::nullopt;
+    if (std::getenv("MINIFY_CACHE_DEBUG") && !selection.sources.empty()) {
+        const auto &first = selection.sources.front();
+        std::cerr << "shared " << (shared_plain ? hex(*shared_plain) : "none")
+                  << " path=" << first.path << " mtime=" << first.mtime
+                  << " ctime=" << first.ctime << " size=" << first.size
+                  << " dev=" << first.device << " ino=" << first.inode << '\n';
+    }
+    if (encoded && shared_plain) {
+        if (auto hit = state_->shared->get(*shared_plain, true)) {
+            state_->remember(encoding_key(key, config.encode_level), hit);
+            return *hit;
+        }
+    }
     const auto plain = [&] {
         return state_->cached(key, [&] {
             for (std::size_t index = 0; index < inputs.size(); ++index) {
@@ -635,9 +766,24 @@ std::string Cache::generate(const Config &config, const Selection &selection, In
             return combine(config, selection, inputs, false);
         });
     };
+    const auto plain_bytes = [&]() -> std::string {
+        if (shared_plain) {
+            if (auto hit = state_->shared->get(*shared_plain, false)) {
+                state_->remember(key, hit);
+                return *hit;
+            }
+        }
+        auto body = *plain();
+        if (shared_plain)
+            state_->shared->put(*shared_plain, false, body);
+        return body;
+    };
     if (!encoded)
-        return *plain();
-    return *state_->cached(encoding_key(key, config.encode_level),
-                           [&] { return gzip(*plain(), config.encode_level); });
+        return plain_bytes();
+    auto encoded_body = *state_->cached(encoding_key(key, config.encode_level),
+                                        [&] { return gzip(plain_bytes(), config.encode_level); });
+    if (shared_plain)
+        state_->shared->put(*shared_plain, true, encoded_body);
+    return encoded_body;
 }
 } // namespace minify

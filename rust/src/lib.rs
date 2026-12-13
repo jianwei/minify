@@ -4,6 +4,7 @@ mod config;
 pub mod disk;
 pub mod protocol;
 pub mod resolver;
+mod shared;
 pub mod static_service;
 pub mod styles;
 pub mod transform;

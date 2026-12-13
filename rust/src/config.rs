@@ -36,6 +36,7 @@ pub struct Config {
     pub workers: usize,
     pub memory_mib: u64,
     pub disk_mib: u64,
+    pub shared_cache_dir: Option<PathBuf>,
 }
 
 impl Default for Config {
@@ -69,6 +70,7 @@ impl Default for Config {
             workers: std::thread::available_parallelism().map_or(2, usize::from),
             memory_mib: 64,
             disk_mib: 1024,
+            shared_cache_dir: None,
         }
     }
 }
@@ -90,6 +92,9 @@ impl Config {
         }
         if let Some(path) = env::var_os("MINIFY_CACHE_DIR") {
             cfg.cache_dir = path.into();
+        }
+        if let Some(path) = env::var_os("MINIFY_SHARED_CACHE") {
+            cfg.shared_cache_dir = Some(path.into());
         }
         if let Ok(origin) = env::var("MINIFY_PHP_ORIGIN") {
             cfg.compat_origin = Some(origin);
@@ -113,6 +118,9 @@ impl Config {
         }
         if !self.doc_root.is_dir() {
             return Err(format!("资源目录 {:?} 不存在", self.doc_root));
+        }
+        if self.shared_cache_dir.as_deref().is_some_and(|path| path.as_os_str().is_empty()) {
+            self.shared_cache_dir = None;
         }
         if self.static_dir.as_os_str().is_empty() {
             self.static_dir = self.doc_root.join("min/static");

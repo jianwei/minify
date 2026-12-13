@@ -1012,12 +1012,12 @@
       "name": "文件内容变化后重新生成",
       "category": "并发与缓存",
       "request": {
-        "path": "/min/?f=js/cache-probe.js&909090"
+        "path": "/min/?f=__mutable/probe.js&909090"
       },
       "expect": {
         "status": 200,
         "mutate_file": {
-          "path": "js/cache-probe.js",
+          "path": "__mutable/probe.js",
           "first": "var probe = 1;\n",
           "first_marker": "probe=1",
           "second": "var probe = 2;\n",

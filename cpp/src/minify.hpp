@@ -37,6 +37,7 @@ struct Config {
     bool compat_only = false;
     unsigned workers = std::max(1u, std::thread::hardware_concurrency());
     uint64_t memory_mib = 64, disk_mib = 1024;
+    fs::path shared_cache_dir;
 
     static Config load();
     Config snapshot() const;
@@ -51,6 +52,10 @@ struct Source {
     std::string logical;
     bool skip = false;
     int64_t mtime = 0;
+    uint64_t device = 0;
+    uint64_t inode = 0;
+    uint64_t size = 0;
+    int64_t ctime = 0;
 };
 struct Selection {
     std::vector<Source> sources;

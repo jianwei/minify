@@ -12,6 +12,7 @@ minify/
 ├── deploy/         # 单容器镜像、Supervisor/Compose、Nginx 接入示例
 ├── __tests__/
 │   ├── contract/   # 功能清单 features.json 与三端黑盒契约执行器
+│   ├── shared-cache/ # 跨语言共享缓存验证
 │   ├── fixtures/   # 契约站点与测试配置
 │   ├── bench/      # HTTP 性能基准
 │   ├── rust/       # Rust 单元与回归测试
@@ -22,6 +23,7 @@ minify/
 - `php/` 是功能基准，包含 Composer 库 API、Builder、静态生成，使用 Nginx + PHP-FPM。
 - `rust/`、`cpp/` 原生处理 `f`、`b`、`g`、合并压缩、gzip、ETag/304、debug、LESS/SCSS/Sass、目录校验与缓存。
 - C++ 通过 `cpp/styles` 复用样式编译能力，不依赖 Rust HTTP 服务。
+- PHP、Rust、C++ 共享 `/opt/tuniu/minify_cache/shared/shared-v1` 产物缓存，切换语言时可直接复用已生成的明文和 gzip 产物。缓存键使用秒级 `stat` 元数据；同一秒内等长改写或修改导入文件时，发布方应更新 mtime 或 URL 版本号。
 - Builder 启用、静态生成启用、自定义 PHP 配置和 Composer 库 API 属于 PHP 独有能力；本次部署不包含回退，Rust/C++ 不处理这些配置。
 
 ## 快速开始
@@ -41,7 +43,7 @@ docker compose -f deploy/compose.yaml up -d --build --wait
 | Rust | http://127.0.0.1:8080/min/ | Rust 原生服务 |
 | C++ | http://127.0.0.1:8082/min/ | C++ 原生服务 |
 
-端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_CPP_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载；PHP、Rust、C++ 在同一缓存卷下使用各自子目录。启用 Builder 或 `compat_only` 配置仅适用于 PHP，Rust/C++ 会因缺少回退而退出。
+端口可用 `MINIFY_PHP_PORT`、`MINIFY_PORT`、`MINIFY_CPP_PORT` 调整。配置默认读取 `php/config.php` 与 `php/groupsConfig.php`，可用 `MINIFY_PHP_CONFIG`、`MINIFY_GROUPS` 指向其他文件。站点以只读方式挂载；PHP、Rust、C++ 在同一缓存卷下共享产物缓存，测试用 `mutable` 卷只用于写入缓存失效用例。启用 Builder 或 `compat_only` 配置仅适用于 PHP，Rust/C++ 会因缺少回退而退出。
 
 ## 功能契约测试
 
@@ -58,8 +60,19 @@ python3 -I __tests__/contract/run_contract.py \
   --php http://127.0.0.1:8091 \
   --rust http://127.0.0.1:8080 \
   --cpp http://127.0.0.1:8082 \
+  --container minify-minify-all-1 \
   --output reports/features.json \
   --markdown reports/features.md
+```
+
+跨语言共享缓存验证：
+
+```sh
+python3 -I __tests__/shared-cache/run_shared.py \
+  --php http://127.0.0.1:8091 \
+  --rust http://127.0.0.1:8080 \
+  --cpp http://127.0.0.1:8082 \
+  --container minify-minify-all-1
 ```
 
 PHP 独有能力的回归，包括 `Minify_getUri`、`Minify_mtime`、`Minify::combine` 和 `compat_only` 导出：
@@ -109,7 +122,9 @@ python3 -I __tests__/bench/bench_http.py \
 | JS（3 文件，约 108 KiB） | 30.666 | 3.956 | 3.677 | 三者约 1.14～1.60 ms |
 | CSS（2 文件，约 32 KiB） | 4.075 | 2.485 | 1.736 | 三者约 1.01～1.25 ms |
 
-Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.12，CSS 冷生成约为 0.61/0.43。热命中和仅改版本号时三端接近。C++ 监听 backlog 已调整为 1024，避免并发建连触发 SYN 重传。完整数据、并发和复测说明见 [reports/performance.md](reports/performance.md)。
+Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.12，CSS 冷生成约为 0.61/0.43。热命中和仅改版本号时三端接近。C++ 监听 backlog 已调整为 1024，避免并发建连触发 SYN 重传。
+
+共享缓存开启后，单端 JS 冷生成 PHP/Rust/C++ 为 32.214/4.152/3.639 毫秒，热命中为 1.333/1.120/1.338 毫秒；PHP 生成后切换 Rust/C++ 的共享命中约 0.85 毫秒。详见 [共享缓存性能验证](reports/performance-shared.md)。
 
 ## 单独构建与测试
 
@@ -129,6 +144,7 @@ Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.12，CSS 冷生成约为 0.61/0.4
 - [仅合并模式契约](reports/features-concat.md)
 - [仅 PHP 可选能力契约](reports/features-options.md)
 - [性能报告](reports/performance.md)
+- [共享缓存性能验证](reports/performance-shared.md)
 - [Rust 使用指南](rust/docs/usage.md)
 - [C++ 使用指南](cpp/docs/usage.md)
 - [历史性能数据](reports/history/)

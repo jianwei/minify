@@ -647,6 +647,12 @@ class Minify
      */
     protected function _getCacheId($prefix = 'minify')
     {
+        if ($this->cache instanceof Minify_Cache_Shared) {
+            $shared = Minify_SharedCacheKey::fromSources($this->sources, $this->options);
+            if ($shared !== null) {
+                return $shared;
+            }
+        }
         $name = preg_replace('/[^a-zA-Z0-9\\.=_,]/', '', $this->selectionId);
         $name = preg_replace('/\\.+/', '.', $name);
         $name = substr($name, 0, 100 - 34 - strlen($prefix));

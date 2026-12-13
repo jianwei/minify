@@ -70,6 +70,12 @@ $min_allowDebugFlag = false;
 //$min_cachePath = new Minify_Cache_APC();
 $min_cachePath = '/opt/tuniu/minify_cache';
 
+// 设置 MINIFY_SHARED_CACHE 后，PHP、Rust、C++ 共用同一份产物缓存。
+$min_shared_cache = getenv('MINIFY_SHARED_CACHE');
+if ($min_shared_cache !== false && $min_shared_cache !== '') {
+    $min_cachePath = new Minify_Cache_Shared($min_shared_cache);
+}
+
 
 /**
  * Leave an empty string to use PHP's $_SERVER['DOCUMENT_ROOT'].

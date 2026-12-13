@@ -21,7 +21,7 @@ COPY rust/src/ rust/src/
 COPY cpp/styles/ cpp/styles/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
-    cargo build --locked --release --manifest-path cpp/styles/Cargo.toml \
+    CARGO_TARGET_DIR=/app/target cargo build --locked --release --manifest-path cpp/styles/Cargo.toml \
     && cp /app/target/release/libminify_styles.a /tmp/
 COPY cpp/CMakeLists.txt cpp/
 COPY cpp/src/ cpp/src/
@@ -55,7 +55,7 @@ COPY deploy/entrypoint.sh /usr/local/bin/minify-entrypoint
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction \
     && install -d -o www-data -g www-data -m 0750 \
-       /opt/tuniu/minify_cache /opt/tuniu/minify_cache/rust /opt/tuniu/minify_cache/cpp /run/minify \
+       /opt/tuniu/minify_cache /opt/tuniu/minify_cache/rust /opt/tuniu/minify_cache/cpp /opt/tuniu/minify_cache/shared /run/minify \
     && chown www-data:www-data /app/static \
     && chmod 0755 /usr/local/bin/minify-entrypoint
 

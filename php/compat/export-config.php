@@ -51,7 +51,7 @@ function exportConfig(Minify\App $app, string $root, string $serverDocRoot): arr
     // 变量形式配置的 documentRoot 会由 App 自动复制到 envArgs。
     $expectedEnv = ['server' => array_replace($_SERVER, ['DOCUMENT_ROOT' => $config->documentRoot])];
     $compatOnly = $config->factories !== [] || $config->errorLogger
-        || ($config->cachePath && !is_string($config->cachePath))
+        || ($config->cachePath && !is_string($config->cachePath) && !($config->cachePath instanceof Minify_Cache_Shared))
         || ($envArgs !== [] && $envArgs !== $expectedEnv)
         || array_diff(array_keys($options), $compatibleOptions) !== []
         || array_diff(array_keys($minApp), $compatibleMinApp) !== [];
@@ -77,6 +77,7 @@ function exportConfig(Minify\App $app, string $root, string $serverDocRoot): arr
         'cache_dir' => is_string($config->cachePath) && $config->cachePath !== ''
             ? $config->cachePath
             : sys_get_temp_dir() . '/minify-rust',
+        'shared_cache_dir' => getenv('MINIFY_SHARED_CACHE') ?: '',
         'allow_dirs' => array_values(array_unique($allowDirs)),
         'symlinks' => (object) $symlinks,
         'groups' => $groups,

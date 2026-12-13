@@ -294,7 +294,15 @@ std::int64_t adjusted_mtime(std::int64_t seconds, std::int64_t hours) {
     return std::max<std::int64_t>(0, time + adjustment);
 }
 
-std::optional<std::int64_t> readable_mtime(const fs::path& path) {
+struct FileInfo {
+    std::int64_t mtime;
+    std::int64_t ctime;
+    std::uint64_t device;
+    std::uint64_t inode;
+    std::uint64_t size;
+};
+
+std::optional<FileInfo> readable_stat(const fs::path& path) {
     struct stat before {};
     if (::lstat(path.c_str(), &before) != 0 || !S_ISREG(before.st_mode)) {
         return std::nullopt;
@@ -307,7 +315,11 @@ std::optional<std::int64_t> readable_mtime(const fs::path& path) {
     const bool valid = ::fstat(descriptor, &opened) == 0 && S_ISREG(opened.st_mode)
         && opened.st_dev == before.st_dev && opened.st_ino == before.st_ino;
     ::close(descriptor);
-    return valid ? std::optional<std::int64_t>(opened.st_mtime) : std::nullopt;
+    if (!valid)
+        return std::nullopt;
+    return FileInfo{opened.st_mtime, opened.st_ctime, static_cast<std::uint64_t>(opened.st_dev),
+                    static_cast<std::uint64_t>(opened.st_ino),
+                    static_cast<std::uint64_t>(opened.st_size)};
 }
 
 std::optional<std::pair<Source, Kind>> checked_source(
@@ -324,13 +336,15 @@ std::optional<std::pair<Source, Kind>> checked_source(
     if (!kind) {
         return std::nullopt;
     }
-    const auto mtime = readable_mtime(path);
-    if (!mtime) {
+    const auto info = readable_stat(path);
+    if (!info) {
         return std::nullopt;
     }
     const bool skip = skip_minification(cfg, path);
-    const auto time = adjusted_mtime(*mtime, cfg.uploader_hours_behind);
-    return std::pair{Source{std::move(path), std::move(logical), skip, time}, *kind};
+    const auto time = adjusted_mtime(info->mtime, cfg.uploader_hours_behind);
+    return std::pair{Source{std::move(path), std::move(logical), skip, time, info->device,
+                            info->inode, info->size, info->ctime},
+                     *kind};
 }
 
 std::vector<Candidate> select_candidates(const Config& cfg, const Roots& roots, const Params& params) {

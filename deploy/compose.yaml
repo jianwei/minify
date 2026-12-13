@@ -15,6 +15,7 @@ services:
       - ${MINIFY_PHP_CONFIG:-../php/config.php}:/app/config.php:ro
       - ${MINIFY_GROUPS:-../php/groupsConfig.php}:/app/groupsConfig.php:ro
       - static:/app/static
+      - mutable:/mutable
       - cache:/opt/tuniu/minify_cache
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'for p in 8091 8080 8082; do exec 3<>/dev/tcp/127.0.0.1/$$p || exit 1; done'"]
@@ -24,4 +25,5 @@ services:
 
 volumes:
   static:
+  mutable:
   cache:

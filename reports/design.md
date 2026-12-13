@@ -52,6 +52,7 @@
 | PHP 路由与导出代码归属 | 留在 `rust/compat/`；迁到 `php/compat/` | 迁到 `php/compat/`。router 与 export-config 均为 PHP 代码，归入 PHP 目录符合三目录边界。 |
 | Compose 归属 | 各语言各自维护；统一 `deploy/compose.yaml` | 统一为 `deploy/compose.yaml`，各语言目录仅保留 Dockerfile。避免路径四处漂移。 |
 | 功能清单格式 | YAML；JSON | 采用 JSON。YAML 需要额外依赖，JSON 可被 Python 标准库直接解析，清单可读性由 `reports/features.md` 补足。 |
+| 跨语言缓存 | 各自私有缓存；共享 HTTP 缓存；共享产物文件 | 采用共享产物文件。三端用 stat 元数据生成同一 SHA-256 键，读写 `shared-v1`，热路径不读取源码内容。 |
 
 ## 最终设计
 
@@ -89,6 +90,7 @@ minify/
 │   └── nginx.conf        # 反向代理示例
 ├── __tests__/
 │   ├── contract/          # features.json、features-options.json、run_contract.py
+│   ├── shared-cache/      # 跨语言共享缓存验证
 │   ├── fixtures/site/     # 提交的小型站点资源
 │   ├── bench/             # 性能基准与报告生成
 │   └── rust/ cpp/         # 现有单元/对照测试
@@ -97,6 +99,7 @@ minify/
     ├── features.md / features.json
     ├── features-options.md / features-options.json
     ├── performance.md / performance.json
+    ├── performance-shared.md
     └── history/
 ```
 
@@ -128,6 +131,8 @@ minify/
 - 容器内由 Supervisor 启动 Nginx/PHP-FPM `8091`、Rust `8080`、C++ `8082`。
 - 启动脚本先用 PHP 导出 `config.json`，并设置 Rust/C++ 的独立缓存子目录；PHP 继续使用原缓存路径。
 - 站点共享只读挂载；静态目录共享；健康检查探测 PHP、Rust、C++ 三个端口。
+- 三端共享 `/opt/tuniu/minify_cache/shared/shared-v1` 产物缓存，键由请求选项和源文件 `stat` 元数据生成，仅使用 SHA-256，不读取文件内容。
+- 共享缓存写入使用临时文件加原子 rename；后台清理进程删除 7 天前的文件。
 - 启用 Builder 或 `compat_only` 时 Rust/C++ 退出，PHP 继续服务；保留 Nginx 接入示例 `deploy/nginx.conf`。
 
 ### 5. 性能

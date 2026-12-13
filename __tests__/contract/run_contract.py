@@ -6,6 +6,7 @@ Rust 与 C++ 只请求原生服务：通过记为 NATIVE，失败记为 FAIL。
 
 import argparse
 import concurrent.futures
+import copy
 import gzip
 import http.client
 import json
@@ -33,6 +34,7 @@ PHP_ONLY = "PHP-ONLY"
 class RunConfig:
     site: Path
     node: str
+    container: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -224,7 +226,7 @@ def evaluate(expect, response, context):
 
 def wait_for_marker(context, marker):
     """等待跨挂载写入同步到容器，超时后返回最后一次响应。"""
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + 5
     while True:
         response = fetch(context.origin, context.feature)
         if marker in text(response["body"]):
@@ -234,32 +236,55 @@ def wait_for_marker(context, marker):
         time.sleep(0.02)
 
 
+def write_mutation_file(config, relative, content, timestamp):
+    if config.container:
+        command = [
+            "docker", "exec", "-i", "-u", "www-data", config.container, "sh", "-c",
+            'cat > "$1"; touch -d "@$2" "$1"', "_", f"/mutable/{relative.rsplit('/', 1)[-1]}",
+            str(int(timestamp)),
+        ]
+        subprocess.run(command, input=content.encode("utf-8"), check=True, timeout=20)
+        return
+    path = config.site / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    os.utime(path, (timestamp, timestamp))
+
+
+def remove_mutation_file(config, relative):
+    if config.container:
+        subprocess.run(
+            ["docker", "exec", "-u", "www-data", config.container, "rm", "-f", f"/mutable/{relative.rsplit('/', 1)[-1]}"],
+            check=True, timeout=20
+        )
+        return
+    (config.site / relative).unlink(missing_ok=True)
+
+
 def run_mutation(context):
     rule = context.feature["expect"]["mutate_file"]
-    path = context.config.site / rule["path"]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    original = path.read_bytes() if path.exists() else None
+    port = urlsplit(context.origin).port or 0
+    relative = rule["path"].replace(".js", f"-{port}.js")
+    feature = copy.deepcopy(context.feature)
+    feature["request"]["path"] = feature["request"]["path"].replace(rule["path"], relative)
+    context = RequestContext(context.origin, feature, context.config)
     timestamp = time.time()
     try:
-        path.write_text(rule["first"], encoding="utf-8")
-        os.utime(path, (timestamp, timestamp))
+        write_mutation_file(context.config, relative, rule["first"], timestamp)
         first_marker = rule.get("first_marker", rule["first"].strip())
         first = wait_for_marker(context, first_marker)
         failures = check_status_headers(context.feature["expect"], first)
         if first_marker not in text(first["body"]):
             failures.append("首次内容未出现在响应中")
-        path.write_text(rule["second"], encoding="utf-8")
-        os.utime(path, (timestamp + 5, timestamp + 5))
+        previous = timestamp + 1 + port % 100
+        write_mutation_file(context.config, relative, rule["second"], previous)
         second = wait_for_marker(context, rule["marker"])
         failures.extend(check_status_headers(context.feature["expect"], second))
         if rule["marker"] not in text(second["body"]):
             failures.append(f"内容变化后正文缺少 {rule['marker']!r}")
         return failures
     finally:
-        if original is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_bytes(original)
+        remove_mutation_file(context.config, relative)
 
 
 def run_round(context):
@@ -311,7 +336,7 @@ def run_feature(feature, args, config):
 
 def run(args):
     features = json.loads(args.features.read_text(encoding="utf-8"))["features"]
-    config = RunConfig(site=args.site.resolve(), node=args.node)
+    config = RunConfig(site=args.site.resolve(), node=args.node, container=args.container)
     return [run_feature(feature, args, config) for feature in features]
 
 
@@ -379,6 +404,7 @@ def parse_args():
     parser.add_argument("--cpp", help="C++ 服务源地址")
     
     parser.add_argument("--node", default="node", help="Node 可执行文件，用于 JS 语法检查")
+    parser.add_argument("--container", help="单容器部署的容器名，用于写入可变更测试文件")
     parser.add_argument("--output", type=Path, help="结果 JSON 路径")
     parser.add_argument("--markdown", type=Path, help="Markdown 矩阵路径")
     return parser.parse_args()

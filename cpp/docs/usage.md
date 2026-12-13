@@ -47,7 +47,7 @@ cmake --build cpp/build --parallel 3
 ctest --test-dir cpp/build --output-on-failure
 ```
 
-独立运行时，`MINIFY_CONFIG` 指向与 Rust 相同格式的 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT` 和 `MINIFY_CACHE_DIR` 可覆盖对应配置。原 PHP 导出工具需要已安装的 Composer 依赖。测试时请使用临时资源根目录和可写缓存路径。
+独立运行时，`MINIFY_CONFIG` 指向与 Rust 相同格式的 JSON。设置 `MINIFY_SHARED_CACHE` 或 `shared_cache_dir` 后与 PHP、Rust 共用产物缓存。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT` 和 `MINIFY_CACHE_DIR` 可覆盖对应配置。原 PHP 导出工具需要已安装的 Composer 依赖。测试时请使用临时资源根目录和可写缓存路径。
 
 ```sh
 php php/compat/export-config.php "$MINIFY_SITE" > cpp/minify.local.json

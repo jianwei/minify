@@ -52,7 +52,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   -v minify-rust-cache:/opt/tuniu/minify_cache minify-rust
 ```
 
-`MINIFY_CONFIG` 可指向 `php/compat/export-config.php` 导出的 JSON 或手写 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 优先于文件。配置项见 [Config](../src/config.rs)。示例中 `//` 表示文档根。
+`MINIFY_CONFIG` 可指向 `php/compat/export-config.php` 导出的 JSON 或手写 JSON。设置 `MINIFY_SHARED_CACHE` 或 `shared_cache_dir` 后，Rust 与 PHP、C++ 共用同一份产物缓存。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 优先于文件。配置项见 [Config](../src/config.rs)。示例中 `//` 表示文档根。
 
 ```json
 {
