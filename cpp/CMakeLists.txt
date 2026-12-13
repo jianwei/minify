@@ -56,6 +56,8 @@ target_link_libraries(minify PUBLIC "${STYLES_LIB}" Threads::Threads ${CMAKE_DL_
     OpenSSL::Crypto ZLIB::ZLIB nlohmann_json::nlohmann_json)
 add_executable(minify-cpp src/main.cpp)
 target_compile_options(minify-cpp PRIVATE -Wall -Wextra -Wpedantic)
+# cpp-httplib 默认 backlog 为 5，并发建连时会让内核丢弃 SYN 并触发约 1 秒重传。
+target_compile_definitions(minify-cpp PRIVATE CPPHTTPLIB_LISTEN_BACKLOG=1024)
 target_link_libraries(minify-cpp PRIVATE minify)
 
 if(BUILD_TESTING)
