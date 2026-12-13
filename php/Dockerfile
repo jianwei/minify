@@ -13,11 +13,11 @@ RUN apt-get update \
 
 COPY lib/ lib/
 COPY builder/ builder/
-COPY rust/compat/ rust/compat/
+COPY compat/ compat/
 COPY bootstrap.php config.php groupsConfig.php index.php utils.php ./
-COPY static/.htaccess static/gen.php static/lib.php static/
-COPY rust/deploy/compat-vhost.conf /etc/apache2/sites-available/000-default.conf
-COPY rust/deploy/compat-php.ini /usr/local/etc/php/conf.d/minify.ini
+COPY static/ static/
+COPY deploy/vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY deploy/php.ini /usr/local/etc/php/conf.d/minify.ini
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction \
     && install -d -o www-data -g www-data -m 0750 /opt/tuniu/minify_cache \

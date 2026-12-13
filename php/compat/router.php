@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // PHP 兼容服务的路由表只接受 Minify 原有入口。
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__);
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 [$path] = explode('?', $requestUri, 2);
 $entry = null;
@@ -32,7 +32,7 @@ if (in_array($path, ['/min', '/min/', '/min/index.php'], true)) {
     '/min/builder/jquery-1.12.4.min.js',
     '/min/builder/rewriteTest.js',
 ], true)) {
-    header('Content-Type: application/javascript');
+    header('Content-Type: application/javascript; charset=utf-8');
     readfile($root . substr($path, strlen('/min')));
     return;
 } elseif ($path === '/min/static') {

@@ -1,6 +1,6 @@
 # Minify C++ 服务
 
-C++20 服务接收原有 `/min/` 请求。PHP 与 Rust 目录保持独立，三方实测见[性能报告](performance.md)。以下命令从仓库根目录执行。
+C++20 服务接收原有 `/min/` 请求。PHP、Rust 目录保持独立，三方实测见[性能报告](../../reports/performance.md)。以下命令从仓库根目录执行。
 
 ## 启动三套本地服务
 
@@ -8,8 +8,8 @@ C++20 服务接收原有 `/min/` 请求。PHP 与 Rust 目录保持独立，三�
 
 ```sh
 export MINIFY_SITE=/path/to/site
-docker compose -f cpp/compose.yaml up -d --build
-docker compose -f cpp/compose.yaml ps
+docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml ps
 ```
 
 | 服务 | 对外入口 | 修改本机端口的变量 |
@@ -18,7 +18,7 @@ docker compose -f cpp/compose.yaml ps
 | Rust | http://127.0.0.1:8080/min/ | `MINIFY_PORT` |
 | PHP 4.0.2 | http://127.0.0.1:8091/min/ | `MINIFY_PHP_PORT` |
 
-只启动 C++ 和它的 PHP 兼容服务，可在 `up -d --build` 后面加 `minify-cpp`。停止当前对照环境使用 `docker compose -f cpp/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让两个常驻进程重新载入。
+只启动 C++ 和它的 PHP 兼容服务，可在 `up -d --build` 后面加 `minify-cpp`。停止当前对照环境使用 `docker compose -f deploy/compose.yaml down`，保留缓存卷。若使用其他配置文件，设置 `MINIFY_PHP_CONFIG` 和 `MINIFY_GROUPS` 为宿主机绝对路径。配置变更后重新创建服务，让 PHP 重新导出 JSON，并让两个常驻进程重新载入。
 
 生产接入时保留浏览器使用的原域名、路径和原始查询串，让现有反向代理将 `/min` 与 `/min/` 下的请求转发给 C++。不要丢弃重复参数、末尾数字版本号或重写路径中的百分号编码。未指定文件或分组时，默认配置会重定向到 `/`。可使用真实文件验证接口，下面示例使用性能报告的样本布局。
 
@@ -50,7 +50,7 @@ ctest --test-dir cpp/build --output-on-failure
 独立运行时，`MINIFY_CONFIG` 指向与 Rust 相同格式的 JSON。`MINIFY_LISTEN`、`MINIFY_DOC_ROOT`、`MINIFY_CACHE_DIR` 和 `MINIFY_PHP_ORIGIN` 可覆盖对应配置。原 PHP 导出工具需要已安装的 Composer 依赖。测试时请使用临时资源根目录和可写缓存路径。
 
 ```sh
-php rust/compat/export-config.php "$MINIFY_SITE" > cpp/minify.local.json
+php php/compat/export-config.php "$MINIFY_SITE" > cpp/minify.local.json
 MINIFY_CONFIG="$PWD/cpp/minify.local.json" MINIFY_LISTEN=127.0.0.1:8082 \
   MINIFY_CACHE_DIR="$MINIFY_SITE/.cache" cpp/build/minify-cpp
 ```

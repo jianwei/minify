@@ -1,5 +1,13 @@
-/vendor/
-/static/[0-9]*
+/php/vendor/
+/php/static/[0-9]*
+/php/minify.local.json
 
 /rust/target/
 /rust/minify.local.json
+
+/cpp/build/
+/cpp/minify.local.json
+/vendor/
+
+__pycache__/
+*.pyc

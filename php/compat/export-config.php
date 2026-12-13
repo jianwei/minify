@@ -123,7 +123,7 @@ function exportConfig(Minify\App $app, string $root, string $serverDocRoot): arr
 }
 
 if ($argc !== 2 || !is_dir($argv[1])) {
-    fwrite(STDERR, "用法 php compat/export-config.php DOCUMENT_ROOT\n");
+    fwrite(STDERR, "用法 php php/compat/export-config.php DOCUMENT_ROOT\n");
     exit(2);
 }
 
@@ -137,15 +137,15 @@ $_SERVER['DOCUMENT_ROOT'] = $docRoot;
 $_SERVER['QUERY_STRING'] = '';
 $_SERVER['REQUEST_URI'] = '/min/';
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__);
 ob_start(static fn (string $contents): string => '');
 try {
     $app = require $root . '/bootstrap.php';
     $configuration = exportConfig($app, $root, $docRoot);
     $json = json_encode($configuration, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-} catch (Throwable) {
+} catch (Throwable $error) {
     ob_end_clean();
-    fwrite(STDERR, "无法导出 Minify 配置。请检查 PHP 依赖、配置文件和目录权限。\n");
+    fwrite(STDERR, '无法导出 Minify 配置：' . $error->getMessage() . PHP_EOL);
     exit(1);
 }
 ob_end_clean();
