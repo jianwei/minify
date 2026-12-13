@@ -124,7 +124,7 @@ python3 -I __tests__/bench/bench_http.py \
 
 Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.12，CSS 冷生成约为 0.61/0.43。热命中和仅改版本号时三端接近。C++ 监听 backlog 已调整为 1024，避免并发建连触发 SYN 重传。
 
-共享缓存开启后，单端 JS 冷生成 PHP/Rust/C++ 为 32.214/4.152/3.639 毫秒，热命中为 1.333/1.120/1.338 毫秒；PHP 生成后切换 Rust/C++ 的共享命中约 0.85 毫秒。详见 [共享缓存性能验证](reports/performance-shared.md)。
+共享缓存开启后，单端 JS 冷生成 PHP/Rust/C++ 为 32.214/4.152/3.639 毫秒，热命中为 1.333/1.120/1.338 毫秒；PHP 生成后切换 Rust/C++ 的共享命中约 0.85 毫秒。详见 [共享缓存性能验证](reports/performance-shared.md)；阶段耗时、CPU 与内存见 [重新部署验证](reports/performance-stage.md)。
 
 ## 单独构建与测试
 
@@ -145,6 +145,7 @@ Rust/C++ 的 JS 冷生成约为 PHP 的 0.13/0.12，CSS 冷生成约为 0.61/0.4
 - [仅 PHP 可选能力契约](reports/features-options.md)
 - [性能报告](reports/performance.md)
 - [共享缓存性能验证](reports/performance-shared.md)
+- [阶段耗时、CPU 与内存](reports/performance-stage.md)
 - [Rust 使用指南](rust/docs/usage.md)
 - [C++ 使用指南](cpp/docs/usage.md)
 - [历史性能数据](reports/history/)
