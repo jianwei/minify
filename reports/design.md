@@ -1,0 +1,150 @@
+# 三语言拆分、契约测试与性能对比设计
+
+日期：2026-12-13
+状态：已实施并验证（2026-12-13）
+
+## 理解摘要
+
+1. 仓库按严格三目录重组：`php/`、`rust/`、`cpp/`。PHP 4.0.2 源码从根目录整体迁入 `php/`，根目录只保留跨语言资产。
+2. 以 PHP 的 HTTP 对外行为作为功能基准，编写完整功能清单；Rust、C++ 用同一清单逐项验证。
+3. 功能清单分 A、B 两类：A 类为三端应原生支持的能力；B 类为 PHP 独有（Composer 库 API、自定义配置对象、Builder 写操作），Rust/C++ 允许回退到 PHP 兼容服务并明确标注。
+4. 新增统一黑盒契约套件，以 `features.json` 编号驱动，对三端输出 `NATIVE / FALLBACK / FAIL / N/A` 矩阵。
+5. `deploy/compose.yaml` 在本机 Docker 中并行启动 PHP、Rust、C++ 及内部 PHP 兼容服务，共享同一只读站点资源。
+6. 在同一环境重跑性能，产出计算阶段、HTTP 冷/热、并发、CPU/峰值内存和产物体积的完整报告。
+7. 保留现有提交历史，按阶段分批提交，最终推送到 `https://github.com/jianwei/minify.git` 的 `main` 分支（远端为空仓库）。
+
+## 假设
+
+- 功能基线为仓库内 Minify 4.0.2 与现有 `config.php`、`groupsConfig.php`，不引入上游新增特性。
+- 本机没有 php、composer、cargo、cmake，所有构建、功能测试与性能数据均在 Linux Docker 容器内产生。
+- 性能数据代表 macOS ARM64 + Docker 环境，不代表线上 PHP-FPM/Apache 多进程。
+- 契约测试使用仓库内提交的小型 fixtures；大基准样本运行时生成，不入库。
+- PHP 服务在镜像内安装 Composer 依赖，以独立容器形态提供；不要求旧根目录路径兼容。
+- 性能目标为可重复测量并给出结论，不承诺固定倍数 SLA；功能目标为清单项全部有明确结果，无静默跳过。
+- 推送需要仓库 `jianwei/minify` 的写权限；若终端无法交互认证，停在推送前并给出命令。
+
+## 非功能约束
+
+- **安全**：站点资源只读挂载；对外端口仅绑定回环地址；保留目录穿越、符号链接与非法分组校验；不引入密钥或凭证入库。
+- **可靠性**：Compose 健康检查；三端缓存卷隔离；测试可重复执行，失败可定位。
+- **维护性**：功能清单单一事实源；契约执行器仅依赖 Python 标准库；文档与路径统一。
+- **规模**：单机本地验证，并发测试沿用现有 32 路量级。
+
+## 非目标
+
+- 不实现真实外部服务器部署。
+- 不引入上游 PHPUnit 测试套件。
+- 不为 Rust/C++ 原生重写 Composer 库 API、任意自定义 PHP 配置或 Builder 写操作。
+- 不增加 GitHub Actions CI（未提出需求）。
+
+## 决策记录
+
+| 决策 | 备选 | 结论与理由 |
+| --- | --- | --- |
+| 目录结构 | 保留 PHP 在根目录；三目录 + 兼容入口 | 采用严格三目录。结构清晰，符合“三个独立目录”要求，彻底消除语言混杂。 |
+| 功能清单口径 | 仅三端原生核心；全量等价含库 API | 采用 HTTP 全量 + 回退标注。既覆盖 PHP 真实能力，又尊重现有服务边界。 |
+| 实施路线 | 最小改动扩展现有脚本；方案 A + CI | 采用契约驱动、分层落地。三端口径统一，可机器汇总；CI 超出本次范围。 |
+| 部署环境 | Compose + 生产接入模拟；真实服务器 | 采用本机 Docker 三端并行。无需外部凭证，能完成真实功能与性能验证。 |
+| 测试组织 | 沿用现有脚本；上游 PHPUnit + 适配 | 采用统一黑盒契约套件，保留现有单元测试。跨实现输出不能逐字节比较，黑盒断言更稳。 |
+| 回退判定 | 通过响应特征猜测；人工标注 | 采用原生轮与兼容轮两轮对比：原生通过为 `NATIVE`，仅兼容轮通过为 `FALLBACK`。客观可复现。 |
+| 性能报告 | 保留旧数据补缺；仅整理旧数据 | 采用同环境重跑并统一成一份 Markdown + JSON；旧报告归档到 `reports/history/`。 |
+| 提交方式 | 最后单次推送；重建单次提交 | 保留历史、分批提交推送。可追溯，远端为空仓库可直接推。 |
+| PHP 兼容代码归属 | 留在 `rust/compat/`；迁到 `php/compat/` | 迁到 `php/compat/`。router 与 export-config 均为 PHP 代码，归入 PHP 目录符合三目录边界。 |
+| Compose 归属 | 各语言各自维护；统一 `deploy/compose.yaml` | 统一为 `deploy/compose.yaml`，各语言目录仅保留 Dockerfile。避免路径四处漂移。 |
+| 功能清单格式 | YAML；JSON | 采用 JSON。YAML 需要额外依赖，JSON 可被 Python 标准库直接解析，清单可读性由 `reports/features.md` 补足。 |
+
+## 最终设计
+
+### 1. 仓库结构
+
+```
+minify/
+├── README.md
+├── LICENSE.txt
+├── .gitignore
+├── php/
+│   ├── .htaccess
+│   ├── .semver
+│   ├── bootstrap.php
+│   ├── composer.json / composer.lock
+│   ├── config.php / groupsConfig.php
+│   ├── index.php / utils.php
+│   ├── lib/ builder/ static/
+│   ├── compat/            # router.php、export-config.php
+│   ├── deploy/            # Apache 虚拟主机与 php.ini
+│   └── Dockerfile
+├── rust/
+│   ├── src/ Cargo.toml Cargo.lock
+│   ├── docs/
+│   └── Dockerfile
+├── cpp/
+│   ├── src/ styles/ CMakeLists.txt
+│   ├── docs/
+│   └── Dockerfile
+├── deploy/
+│   ├── compose.yaml       # 唯一编排入口
+│   └── nginx.conf         # 反向代理示例
+├── __tests__/
+│   ├── contract/          # features.json、features-options.json、run_contract.py
+│   ├── fixtures/site/     # 提交的小型站点资源
+│   ├── bench/             # 性能基准与报告生成
+│   └── rust/ cpp/         # 现有单元/对照测试
+└── reports/
+    ├── design.md
+    ├── features.md / features.json
+    ├── features-options.md / features-options.json
+    ├── performance.md / performance.json
+    └── history/
+```
+
+### 2. 功能清单
+
+`__tests__/contract/features.json` 由 PHP 源码审计生成，字段：`id`、`name`、`category`、`request`、`expect`、`applies`、可选 `note`。清单使用 JSON 而非 YAML，是为了让契约执行器只依赖 Python 标准库。类别：
+
+1. 路由与参数：`/min/`、`/min/index.php`、无问号路径、重复参数、末尾版本号、空参数。
+2. 文件选择：`f` 单/多、`b`、`g`、`groupsOnly`、`allowDirs`、扩展名一致性、缺失文件。
+3. 压缩行为：JS、CSS、`noMinPattern`、仅合并、BOM/空文件/编码。
+4. 样式预处理：LESS、SCSS、缩进 Sass、`@import`、URL 改写。
+5. HTTP 语义：gzip/x-gzip、ETag、Last-Modified、304、Cache-Control、Content-Type/Charset、HEAD、400/404。
+6. 调试：`debug` 参数、Cookie、行号与文件名。
+7. 静态与 Builder：静态代际 URL、生成开关、Builder 读页面、Builder 写操作（PHP-only）。
+8. 安全与缓存：目录穿越、符号链接、非法分组、并发同键、磁盘/内存缓存、mtime 失效。
+9. PHP 库 API：`Minify::combine`、`Minify_getUri`、`Minify_mtime` 等（PHP-only）。
+
+### 3. 断言与回退判定
+
+- 跨实现不断言逐字节相等；断言状态码、头部、gzip 可解压、注释/空白去除、顺序、URL 改写、ETag/304 行为。
+- 仅对原样合并、免压缩场景断言精确正文。
+- JS 产物用 Node 做语法检查；CSS 断言地址改写、规则顺序和注释去除。
+- Rust/C++ 各跑原生轮（无 `MINIFY_PHP_ORIGIN`）与兼容轮：原生通过 `NATIVE`；仅兼容轮通过 `FALLBACK`；均失败 `FAIL`；清单不适用 `N/A`。
+- 执行器 `run_contract.py` 仅用 Python 标准库，输出 `features.json` 与 Markdown 矩阵。
+
+### 4. 部署
+
+- `deploy/compose.yaml` 定义 `minify-php:8091`、`minify-rust:8080`、`minify-cpp:8082`、内部 `minify-compat`，以及用于契约分类的 `minify-rust-native:8180`、`minify-cpp-native:8182`。
+- PHP 镜像基于 `php:8.4-apache`，安装 Composer 依赖；`DocumentRoot` 为只读站点，`/min` 路由到 `php/compat/router.php`。
+- 站点共享只读挂载；三端缓存卷隔离；健康检查使用 PHP 端口探测和 Rust/C++ 的 TCP 端口探测。
+- 保留 Nginx 接入示例 `deploy/nginx.conf`，更新为新的镜像与路径。
+
+### 5. 性能
+
+- `__tests__/bench/` 以 HTTP 端到端为主，测量冷生成、热命中、仅改版本、32 路并发和产物体积；按轮换顺序请求、新建 TCP、预热。计算阶段数据保留在 `reports/history/` 的旧报告中。
+- 输出带环境指纹（OS、CPU、Docker、镜像、PHP 版本、git commit）的 `performance.json`。
+- 由脚本生成 `performance.md`，包含中位数/P95、冷/热、并发、CPU/RSS、产物体积、结论与局限。
+- 旧报告归档 `reports/history/`。
+
+### 6. 实施与提交顺序
+
+1. `refactor(repo)`：三目录迁移、路径修复、镜像可构建。
+2. `feat(contract)`：功能清单、契约执行器、fixtures，PHP 基线跑通。
+3. `fix(rust/cpp)`：按清单修复原生差异；不可修项按约定标记。
+4. `feat(deploy)`：统一 Compose 与健康检查。
+5. `docs(reports)`：功能矩阵、性能报告、README。
+6. `push origin main`。
+
+## 风险与应对
+
+- **跨实现输出差异**：分层断言，避免逐字节比较导致误报。
+- **原生能力缺口**：以“修复可修项 + 明确回退标记”收口，不扩大范围重写 Builder/库 API。
+- **构建环境差异**：所有数据在 Docker 内产生，报告标注环境，不做线上外推。
+- **推送认证**：若无法非交互认证，完成本地全部工作后由用户执行推送。

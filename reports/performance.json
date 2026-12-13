@@ -1,0 +1,242 @@
+{
+  "generated_at": "2026-12-13T01:32:32.202746+00:00",
+  "environment": {
+    "platform": "macOS-15.6-arm64-arm-64bit",
+    "python": "3.9.6",
+    "rounds": 30,
+    "warmup": 3,
+    "concurrency": 32,
+    "wall_seconds": 2.588,
+    "js_files": "3 个，约 108 KiB",
+    "css_files": "2 个，约 32 KiB"
+  },
+  "services": {
+    "php": "http://127.0.0.1:8091",
+    "rust": "http://127.0.0.1:8180",
+    "cpp": "http://127.0.0.1:8182"
+  },
+  "results": {
+    "js": {
+      "php": {
+        "cold": {
+          "median_ms": 32.485,
+          "p95_ms": 34.582,
+          "min_ms": 31.663,
+          "max_ms": 39.933,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 1.205,
+          "p95_ms": 2.327,
+          "min_ms": 0.952,
+          "max_ms": 2.366,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 1.068,
+          "p95_ms": 1.688,
+          "min_ms": 0.895,
+          "max_ms": 2.16,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 9228,
+          "decoded": 112838
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 20.169,
+          "per_request_ms": 0.63,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      },
+      "rust": {
+        "cold": {
+          "median_ms": 3.91,
+          "p95_ms": 5.019,
+          "min_ms": 3.261,
+          "max_ms": 6.921,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 1.159,
+          "p95_ms": 2.137,
+          "min_ms": 0.836,
+          "max_ms": 2.169,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 1.202,
+          "p95_ms": 5.374,
+          "min_ms": 0.899,
+          "max_ms": 13.236,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 9298,
+          "decoded": 107435
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 17.691,
+          "per_request_ms": 0.553,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      },
+      "cpp": {
+        "cold": {
+          "median_ms": 3.699,
+          "p95_ms": 4.634,
+          "min_ms": 3.135,
+          "max_ms": 4.67,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 1.503,
+          "p95_ms": 2.921,
+          "min_ms": 1.232,
+          "max_ms": 6.071,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 1.524,
+          "p95_ms": 2.465,
+          "min_ms": 1.211,
+          "max_ms": 3.074,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 9228,
+          "decoded": 112838
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 18.506,
+          "per_request_ms": 0.578,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      }
+    },
+    "css": {
+      "php": {
+        "cold": {
+          "median_ms": 4.055,
+          "p95_ms": 5.403,
+          "min_ms": 3.737,
+          "max_ms": 5.459,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 0.961,
+          "p95_ms": 2.422,
+          "min_ms": 0.625,
+          "max_ms": 2.538,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 0.841,
+          "p95_ms": 1.823,
+          "min_ms": 0.645,
+          "max_ms": 1.934,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 1532,
+          "decoded": 40772
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 14.152,
+          "per_request_ms": 0.442,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      },
+      "rust": {
+        "cold": {
+          "median_ms": 2.49,
+          "p95_ms": 3.858,
+          "min_ms": 1.975,
+          "max_ms": 4.009,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 0.98,
+          "p95_ms": 2.216,
+          "min_ms": 0.655,
+          "max_ms": 2.528,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 0.919,
+          "p95_ms": 1.786,
+          "min_ms": 0.652,
+          "max_ms": 6.305,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 1554,
+          "decoded": 39812
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 11.257,
+          "per_request_ms": 0.352,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      },
+      "cpp": {
+        "cold": {
+          "median_ms": 1.707,
+          "p95_ms": 2.287,
+          "min_ms": 1.216,
+          "max_ms": 2.686,
+          "samples": 30
+        },
+        "warm": {
+          "median_ms": 1.126,
+          "p95_ms": 2.031,
+          "min_ms": 0.73,
+          "max_ms": 2.033,
+          "samples": 30
+        },
+        "version": {
+          "median_ms": 1.198,
+          "p95_ms": 2.06,
+          "min_ms": 0.703,
+          "max_ms": 2.074,
+          "samples": 30
+        },
+        "size": {
+          "encoded": 1522,
+          "decoded": 40820
+        },
+        "concurrency": {
+          "requests": 32,
+          "total_ms": 13.162,
+          "per_request_ms": 0.411,
+          "success": 32,
+          "unique_bodies": 1
+        }
+      }
+    }
+  },
+  "resources": {
+    "php": {
+      "cpu_ms": 1194.798,
+      "peak_rss_mib": 67.63
+    },
+    "rust": {
+      "cpu_ms": 186.443,
+      "peak_rss_mib": 74.49
+    },
+    "cpp": {
+      "cpu_ms": 181.639,
+      "peak_rss_mib": 55.94
+    }
+  }
+}
