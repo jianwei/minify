@@ -1,14 +1,26 @@
 {
-  "generated_at": "2026-12-13T01:32:32.202746+00:00",
+  "generated_at": "2026-12-13T01:46:21.521374+00:00",
   "environment": {
     "platform": "macOS-15.6-arm64-arm-64bit",
     "python": "3.9.6",
     "rounds": 30,
     "warmup": 3,
     "concurrency": 32,
-    "wall_seconds": 2.588,
+    "wall_seconds": 2.654,
     "js_files": "3 个，约 108 KiB",
-    "css_files": "2 个，约 32 KiB"
+    "css_files": "2 个，约 32 KiB",
+    "fingerprint": {
+      "cpu": "Apple M4 Pro",
+      "docker": "Docker version 28.5.1, build e180ab8",
+      "images": {
+        "minify-php": "sha256:e2133a1099c5f6b423abb1dc8a45bd17face53446d935a91f74996c5d7d09faf",
+        "minify-rust": "sha256:c22b094127d5df6b7f119bda904b71cd462de0e78ab762769f5bc42c72a82ebf",
+        "minify-cpp": "sha256:b898637894c25089e4bce677a2f51a5e28bfa8215fc889fd3bb67b1df4a1d35f"
+      },
+      "php_version": "8.4.28",
+      "git_commit": "35b5023c332544fc76889261302f1ffabbf45020",
+      "git_dirty": false
+    }
   },
   "services": {
     "php": "http://127.0.0.1:8091",
@@ -19,24 +31,24 @@
     "js": {
       "php": {
         "cold": {
-          "median_ms": 32.485,
-          "p95_ms": 34.582,
-          "min_ms": 31.663,
-          "max_ms": 39.933,
+          "median_ms": 32.321,
+          "p95_ms": 36.211,
+          "min_ms": 31.299,
+          "max_ms": 37.56,
           "samples": 30
         },
         "warm": {
-          "median_ms": 1.205,
-          "p95_ms": 2.327,
-          "min_ms": 0.952,
-          "max_ms": 2.366,
+          "median_ms": 1.219,
+          "p95_ms": 2.647,
+          "min_ms": 0.825,
+          "max_ms": 3.593,
           "samples": 30
         },
         "version": {
-          "median_ms": 1.068,
-          "p95_ms": 1.688,
-          "min_ms": 0.895,
-          "max_ms": 2.16,
+          "median_ms": 1.117,
+          "p95_ms": 1.648,
+          "min_ms": 0.777,
+          "max_ms": 1.657,
           "samples": 30
         },
         "size": {
@@ -45,32 +57,32 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 20.169,
-          "per_request_ms": 0.63,
+          "total_ms": 26.23,
+          "per_request_ms": 0.82,
           "success": 32,
           "unique_bodies": 1
         }
       },
       "rust": {
         "cold": {
-          "median_ms": 3.91,
-          "p95_ms": 5.019,
-          "min_ms": 3.261,
-          "max_ms": 6.921,
+          "median_ms": 4.183,
+          "p95_ms": 4.939,
+          "min_ms": 3.356,
+          "max_ms": 5.473,
           "samples": 30
         },
         "warm": {
-          "median_ms": 1.159,
-          "p95_ms": 2.137,
-          "min_ms": 0.836,
-          "max_ms": 2.169,
+          "median_ms": 1.205,
+          "p95_ms": 2.523,
+          "min_ms": 0.913,
+          "max_ms": 2.875,
           "samples": 30
         },
         "version": {
-          "median_ms": 1.202,
-          "p95_ms": 5.374,
-          "min_ms": 0.899,
-          "max_ms": 13.236,
+          "median_ms": 1.216,
+          "p95_ms": 2.127,
+          "min_ms": 0.787,
+          "max_ms": 2.766,
           "samples": 30
         },
         "size": {
@@ -79,32 +91,32 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 17.691,
-          "per_request_ms": 0.553,
+          "total_ms": 17.889,
+          "per_request_ms": 0.559,
           "success": 32,
           "unique_bodies": 1
         }
       },
       "cpp": {
         "cold": {
-          "median_ms": 3.699,
-          "p95_ms": 4.634,
-          "min_ms": 3.135,
-          "max_ms": 4.67,
+          "median_ms": 3.658,
+          "p95_ms": 5.103,
+          "min_ms": 3.334,
+          "max_ms": 5.205,
           "samples": 30
         },
         "warm": {
-          "median_ms": 1.503,
-          "p95_ms": 2.921,
-          "min_ms": 1.232,
-          "max_ms": 6.071,
+          "median_ms": 1.557,
+          "p95_ms": 5.874,
+          "min_ms": 1.243,
+          "max_ms": 12.973,
           "samples": 30
         },
         "version": {
-          "median_ms": 1.524,
-          "p95_ms": 2.465,
-          "min_ms": 1.211,
-          "max_ms": 3.074,
+          "median_ms": 1.543,
+          "p95_ms": 2.275,
+          "min_ms": 0.957,
+          "max_ms": 2.73,
           "samples": 30
         },
         "size": {
@@ -113,7 +125,7 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 18.506,
+          "total_ms": 18.504,
           "per_request_ms": 0.578,
           "success": 32,
           "unique_bodies": 1
@@ -123,24 +135,24 @@
     "css": {
       "php": {
         "cold": {
-          "median_ms": 4.055,
-          "p95_ms": 5.403,
-          "min_ms": 3.737,
-          "max_ms": 5.459,
+          "median_ms": 4.133,
+          "p95_ms": 5.793,
+          "min_ms": 3.72,
+          "max_ms": 5.855,
           "samples": 30
         },
         "warm": {
-          "median_ms": 0.961,
-          "p95_ms": 2.422,
-          "min_ms": 0.625,
-          "max_ms": 2.538,
+          "median_ms": 0.959,
+          "p95_ms": 1.95,
+          "min_ms": 0.626,
+          "max_ms": 2.587,
           "samples": 30
         },
         "version": {
-          "median_ms": 0.841,
-          "p95_ms": 1.823,
-          "min_ms": 0.645,
-          "max_ms": 1.934,
+          "median_ms": 0.878,
+          "p95_ms": 1.797,
+          "min_ms": 0.593,
+          "max_ms": 2.104,
           "samples": 30
         },
         "size": {
@@ -149,32 +161,32 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 14.152,
-          "per_request_ms": 0.442,
+          "total_ms": 11.524,
+          "per_request_ms": 0.36,
           "success": 32,
           "unique_bodies": 1
         }
       },
       "rust": {
         "cold": {
-          "median_ms": 2.49,
-          "p95_ms": 3.858,
-          "min_ms": 1.975,
-          "max_ms": 4.009,
+          "median_ms": 2.523,
+          "p95_ms": 3.463,
+          "min_ms": 1.931,
+          "max_ms": 3.509,
           "samples": 30
         },
         "warm": {
-          "median_ms": 0.98,
-          "p95_ms": 2.216,
-          "min_ms": 0.655,
-          "max_ms": 2.528,
+          "median_ms": 0.933,
+          "p95_ms": 2.366,
+          "min_ms": 0.571,
+          "max_ms": 2.834,
           "samples": 30
         },
         "version": {
-          "median_ms": 0.919,
-          "p95_ms": 1.786,
-          "min_ms": 0.652,
-          "max_ms": 6.305,
+          "median_ms": 0.881,
+          "p95_ms": 1.861,
+          "min_ms": 0.531,
+          "max_ms": 1.878,
           "samples": 30
         },
         "size": {
@@ -183,32 +195,32 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 11.257,
-          "per_request_ms": 0.352,
+          "total_ms": 14.121,
+          "per_request_ms": 0.441,
           "success": 32,
           "unique_bodies": 1
         }
       },
       "cpp": {
         "cold": {
-          "median_ms": 1.707,
-          "p95_ms": 2.287,
-          "min_ms": 1.216,
-          "max_ms": 2.686,
+          "median_ms": 1.623,
+          "p95_ms": 2.48,
+          "min_ms": 1.253,
+          "max_ms": 2.869,
           "samples": 30
         },
         "warm": {
-          "median_ms": 1.126,
-          "p95_ms": 2.031,
-          "min_ms": 0.73,
-          "max_ms": 2.033,
+          "median_ms": 1.127,
+          "p95_ms": 1.93,
+          "min_ms": 0.754,
+          "max_ms": 2.214,
           "samples": 30
         },
         "version": {
-          "median_ms": 1.198,
-          "p95_ms": 2.06,
-          "min_ms": 0.703,
-          "max_ms": 2.074,
+          "median_ms": 1.139,
+          "p95_ms": 5.25,
+          "min_ms": 0.752,
+          "max_ms": 17.566,
           "samples": 30
         },
         "size": {
@@ -217,8 +229,8 @@
         },
         "concurrency": {
           "requests": 32,
-          "total_ms": 13.162,
-          "per_request_ms": 0.411,
+          "total_ms": 13.946,
+          "per_request_ms": 0.436,
           "success": 32,
           "unique_bodies": 1
         }
@@ -227,16 +239,16 @@
   },
   "resources": {
     "php": {
-      "cpu_ms": 1194.798,
-      "peak_rss_mib": 67.63
+      "cpu_ms": 1204.676,
+      "peak_rss_mib": 38.5
     },
     "rust": {
-      "cpu_ms": 186.443,
-      "peak_rss_mib": 74.49
+      "cpu_ms": 193.159,
+      "peak_rss_mib": 37.56
     },
     "cpp": {
-      "cpu_ms": 181.639,
-      "peak_rss_mib": 55.94
+      "cpu_ms": 182.42,
+      "peak_rss_mib": 26.4
     }
   }
 }
